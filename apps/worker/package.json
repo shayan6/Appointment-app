@@ -1,0 +1,25 @@
+{
+  "name": "@appt/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@appt/config": "*",
+    "@appt/core": "*",
+    "@appt/db": "*",
+    "@sentry/node": "^9.40.0",
+    "bullmq": "^5.56.0",
+    "ioredis": "^5.6.0",
+    "pino": "^9.7.0"
+  },
+  "devDependencies": {
+    "pino-pretty": "^13.0.0",
+    "tsup": "^8.5.0"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@appt/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@appt/config": "*",
+    "@appt/contracts": "*",
+    "@appt/core": "*",
+    "@appt/db": "*",
+    "@fastify/cors": "^11.0.0",
+    "@fastify/helmet": "^13.0.0",
+    "@fastify/sensible": "^6.0.0",
+    "@sentry/node": "^9.40.0",
+    "fastify": "^5.4.0",
+    "fastify-plugin": "^5.0.0",
+    "ioredis": "^5.6.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "pino-pretty": "^13.0.0",
+    "tsup": "^8.5.0"
+  }
+}
