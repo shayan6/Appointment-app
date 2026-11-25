@@ -6,7 +6,8 @@ import { buildApp } from '../src/app.js';
 const fakeDb = (up: boolean) =>
   ({ raw: async () => (up ? {} : Promise.reject(new Error('db down'))) }) as unknown as Knex;
 
-const appWith = (dbUp: boolean) => buildApp({ db: fakeDb(dbUp), corsOrigins: [], logLevel: 'silent' });
+const appWith = (dbUp: boolean) =>
+  buildApp({ db: fakeDb(dbUp), corsOrigins: [], logLevel: 'silent' });
 
 describe('GET /health', () => {
   it('returns 200 when the database is up', async () => {

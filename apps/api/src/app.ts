@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import { ZodError } from 'zod';
 import { ErrorCodes, type ApiError } from '@appt/shared';
@@ -32,7 +32,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(cors, { origin: opts.corsOrigins, credentials: true });
 
   // Every error leaves the API in the same shape: { error: { code, message } }.
-  app.setErrorHandler((err, req, reply) => {
+  app.setErrorHandler<FastifyError | ZodError>((err, req, reply) => {
     if (err instanceof ZodError) {
       const body: ApiError = {
         error: { code: ErrorCodes.VALIDATION, message: 'Invalid request', details: err.flatten() },

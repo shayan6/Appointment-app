@@ -33,21 +33,20 @@ npm run dev                 # api + booking + dashboard together
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Run the API and both apps |
-| `npm run dev -w @appt/api` | Run just one of them |
-| `npm test` | Tests |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting |
-| `npm run db:make -- add_businesses` | Create a new migration (it's registered automatically) |
-| `npm run db:migrate` / `npm run db:rollback` | Apply / undo migrations |
-| `npm run db:status` | Show applied and pending migrations |
-| `npm install <pkg> -w @appt/api` | Add a package to one app |
+| Command                                                 | What it does                                           |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| `npm run dev`                                           | Run the API and both apps                              |
+| `npm run dev -w @appt/api`                              | Run just one of them                                   |
+| `npm test`                                              | Tests                                                  |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting                             |
+| `npm run db:make -- add_businesses`                     | Create a new migration (it's registered automatically) |
+| `npm run db:migrate` / `npm run db:rollback`            | Apply / undo migrations                                |
+| `npm run db:status`                                     | Show applied and pending migrations                    |
+| `npm install <pkg> -w @appt/api`                        | Add a package to one app                               |
 
 ## Conventions
 
-- Database columns are `snake_case`, TypeScript is `camelCase`. `createDb()` converts both ways.
+- Database columns are `snake_case`, TypeScript is `camelCase`. `createDb()` converts both ways in app code. Migrations run on a plain connection, so write table and column names in `snake_case` there.
 - Never edit a migration that's already committed; add a new one.
-- Add each table's row type to `apps/api/src/db/tables.ts` with its migration, so Knex queries stay typed.
 - API errors always look like `{ "error": { "code", "message" } }`.
 - Times are stored in UTC (`timestamptz`) and shown in the business's time zone.

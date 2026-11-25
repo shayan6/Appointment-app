@@ -32,13 +32,7 @@ export async function down(_knex: Knex): Promise<void> {
 );
 
 const index = readFileSync(indexFile, 'utf8')
-  .replace(
-    /\/\/ @imports-end/,
-    `import * as m${id} from './${id}.js';\n// @imports-end`,
-  )
-  .replace(
-    /( *)\/\/ @migrations-end/,
-    `$1'${id}': m${id},\n$1// @migrations-end`,
-  );
+  .replace(/\/\/ @imports-end/, `import * as m${id} from './${id}.js';\n// @imports-end`)
+  .replace(/( *)\/\/ @migrations-end/, `$1'${id}': m${id},\n$1// @migrations-end`);
 writeFileSync(indexFile, index);
 console.log(`Created src/db/migrations/${id}.ts and registered it.`);

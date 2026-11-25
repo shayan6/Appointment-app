@@ -19,18 +19,18 @@ WhatsApp / SMS / voice providers ──webhooks──► API
 
 ## Tech stack
 
-| Layer | Choice |
-|---|---|
-| Repo | npm workspaces (`apps/*`, `packages/*`), `concurrently` for `npm run dev` |
-| API | Node.js 22 + Fastify 5 + TypeScript |
-| Database | Postgres 17 + Knex 3 (migrations in TypeScript) |
-| Validation | Zod; shared schemas in `packages/shared` |
-| Booking app + dashboard | Vite + React + Tailwind (react-router and TanStack Query added when needed) |
-| Owner login | Email + password (argon2), httpOnly session cookie; sessions table in Postgres |
-| Background work | A `setInterval` timer inside the API, using `FOR UPDATE SKIP LOCKED` so a second API instance would also be safe |
-| Messaging | WhatsApp Cloud API, an SMS provider, a voice provider; each one a small module with the same `send()` shape |
-| Testing | Vitest |
-| Hosting | One small VM: Docker Compose (Postgres + API), the two apps served as static files by nginx/Caddy |
+| Layer                   | Choice                                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Repo                    | npm workspaces (`apps/*`, `packages/*`), `concurrently` for `npm run dev`                                        |
+| API                     | Node.js 22 + Fastify 5 + TypeScript                                                                              |
+| Database                | Postgres 17 + Knex 3 (migrations in TypeScript)                                                                  |
+| Validation              | Zod; shared schemas in `packages/shared`                                                                         |
+| Booking app + dashboard | Vite + React + Tailwind (react-router and TanStack Query added when needed)                                      |
+| Owner login             | Email + password (argon2), httpOnly session cookie; sessions table in Postgres                                   |
+| Background work         | A `setInterval` timer inside the API, using `FOR UPDATE SKIP LOCKED` so a second API instance would also be safe |
+| Messaging               | WhatsApp Cloud API, an SMS provider, a voice provider; each one a small module with the same `send()` shape      |
+| Testing                 | Vitest                                                                                                           |
+| Hosting                 | One small VM: Docker Compose (Postgres + API), the two apps served as static files by nginx/Caddy                |
 
 ## Repo layout
 
@@ -95,41 +95,51 @@ Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the 
 
 ## Phases
 
-### Phase 0: Foundations ✅
-- npm workspaces, TypeScript, ESLint, Prettier, CI.
-- Docker Compose with Postgres; Knex setup + first migration (`btree_gist`).
-- Fastify API with `/health`; booking app and dashboard skeletons.
+### Phase 0: Foundations ✅ done and checked
+
+- npm workspaces, TypeScript, ESLint, Prettier, CI (format, lint, typecheck, migrate + rollback, test, build).
+- Docker Compose with Postgres; Knex with a migration runner (`db:migrate`, `db:rollback`, `db:status`, `db:make`) and the first migration (`btree_gist`).
+- Fastify API: `/health` (200 when Postgres is up, 503 when it's down), shared error shape, CORS for both apps, clean shutdown.
+- Booking app and dashboard skeletons (the dashboard shows the API status).
 - **Start the long approvals now:** Meta Business verification + WhatsApp templates, SMS sender ID.
 
 ### Phase 1: Database and booking logic (weeks 2–3)
+
 - Migrations for the data model + row types.
 - Slot engine in `lib/slots.ts` (opening hours − breaks − time off − bookings, split by service duration) with unit tests.
 - Hold → confirm, exclusion constraint → 409, reference codes, expire-holds timer.
-- *Done when:* two simultaneous confirms on one slot give one success and one 409 (test against real Postgres).
+- _Done when:_ two simultaneous confirms on one slot give one success and one 409 (test against real Postgres).
 
 ### Phase 2: Dashboard setup (week 4)
+
 - Owner login; business profile, services, weekly hours, breaks, time off; booking link + QR code.
 
 ### Phase 3: Booking app (weeks 5–6)
+
 - The 5 steps: service, date & time (7 days, booked times crossed out), contact details + reminder channels, summary, confirmation with reference.
 - English/Urdu, mobile-first.
 
 ### Phase 4: Dashboard operations (week 7)
+
 - Daily schedule; confirm, cancel, complete, no-show; reschedule to open slots only.
 
 ### Phase 5: WhatsApp + SMS (weeks 8–10)
+
 - Confirmation message; reminders created/moved/removed with the booking; reminder settings (channels, 24h before / day before 10:00 / day before 18:00, preview).
 - The timer sends due reminders and retries failures (max 3 attempts); delivery webhooks update the status; Confirm/Reschedule replies.
 - Tomorrow's list with sent / delivered / answered / failed.
-- *Done when:* **pilot with one real business (MVP).**
+- _Done when:_ **pilot with one real business (MVP).**
 
 ### Phase 6: Voice reminders (weeks 11–12)
+
 - Urdu recording, outbound call, keypad response (1 confirm / 2 reschedule), retries, outcome in the dashboard.
 
 ### Phase 7: Launch (week 13)
+
 - Rate limits on public routes, daily database backups + a restore test, sending only during sensible hours, privacy policy, deploy to the VM.
 
 ### Later
+
 - Online payments (JazzCash, Easypaisa, Safepay), multiple staff per business, more businesses on one install.
 
 ## Open decision

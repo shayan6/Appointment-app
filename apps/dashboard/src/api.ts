@@ -8,4 +8,5 @@ export async function apiGet<T>(path: string, parse: (data: unknown) => T): Prom
   return parse(await res.json());
 }
 
-export const getHealth = (): Promise<HealthResponse> => apiGet('/health', (d) => healthResponse.parse(d));
+export const getHealth = (): Promise<HealthResponse> =>
+  apiGet('/health', (d) => healthResponse.parse(d));

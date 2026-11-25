@@ -1,8 +1,8 @@
 import { env } from '../env.js';
-import { createDb } from './knex.js';
+import { createMigrationDb } from './knex.js';
 
 const command = process.argv[2] ?? 'latest';
-const db = createDb(env.DATABASE_URL);
+const db = createMigrationDb(env.DATABASE_URL);
 
 try {
   if (command === 'latest') {
@@ -10,10 +10,17 @@ try {
     console.log(applied.length ? `Batch ${batch}: ${applied.join(', ')}` : 'Already up to date.');
   } else if (command === 'rollback') {
     const [batch, reverted] = await db.migrate.rollback();
-    console.log(reverted.length ? `Rolled back batch ${batch}: ${reverted.join(', ')}` : 'Nothing to roll back.');
+    console.log(
+      reverted.length
+        ? `Rolled back batch ${batch}: ${reverted.join(', ')}`
+        : 'Nothing to roll back.',
+    );
   } else if (command === 'status') {
     const [done, pending] = await db.migrate.list();
-    console.log('Applied:', done.map((m: { name: string }) => m.name));
+    console.log(
+      'Applied:',
+      done.map((m: { name: string }) => m.name),
+    );
     console.log('Pending:', pending);
   } else {
     console.error(`Unknown command "${command}". Use latest | rollback | status.`);
