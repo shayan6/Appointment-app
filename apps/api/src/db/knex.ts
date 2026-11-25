@@ -32,8 +32,13 @@ export function createMigrationDb(connectionString: string): Knex {
   });
 }
 
-const toSnake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-const toCamel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+function toSnake(value: string): string {
+  return value.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
+function toCamel(value: string): string {
+  return value.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+}
 
 function camelizeRow(row: unknown): unknown {
   if (row === null || typeof row !== 'object' || Array.isArray(row) || row instanceof Date)

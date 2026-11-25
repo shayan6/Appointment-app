@@ -8,7 +8,6 @@ if (!name || !/^[a-z0-9_]+$/.test(name)) {
 }
 
 const d = new Date();
-const pad = (n: number) => String(n).padStart(2, '0');
 const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
 const id = `${stamp}_${name}`;
 
@@ -36,3 +35,7 @@ const index = readFileSync(indexFile, 'utf8')
   .replace(/( *)\/\/ @migrations-end/, `$1'${id}': m${id},\n$1// @migrations-end`);
 writeFileSync(indexFile, index);
 console.log(`Created src/db/migrations/${id}.ts and registered it.`);
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}

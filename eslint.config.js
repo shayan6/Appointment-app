@@ -1,4 +1,5 @@
 // @ts-check
+// Enforces the parts of docs/CODING_STANDARDS.md that a linter can check.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
@@ -6,10 +7,12 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/.next/**', '**/node_modules/**', '**/coverage/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+
+  // All code
   {
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
@@ -20,7 +23,39 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      // `function foo() {}` instead of `const foo = () => {}`.
+      // Inline callbacks (onClick={() => ...}, list.map((x) => ...)) are still allowed.
+      'func-style': ['error', 'declaration'],
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      eqeqeq: ['error', 'always'],
+      'prefer-const': 'error',
     },
   },
+
+  // Frontend: `interface` for object shapes
+  {
+    files: ['apps/booking/**/*.{ts,tsx}', 'apps/dashboard/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+    },
+  },
+
+  // Backend and shared contracts: `type` for data structures
+  {
+    files: ['apps/api/**/*.ts', 'packages/shared/**/*.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+    },
+  },
+
+  // CLI scripts print to the terminal on purpose
+  {
+    files: ['apps/api/src/db/migrate.ts', 'apps/api/src/db/make-migration.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+
   prettier,
 );

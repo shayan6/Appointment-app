@@ -1,0 +1,311 @@
+# Coding standards
+
+These rules apply to all new code and to any code you touch. Where a rule is enforced by ESLint or Prettier, it says so; everything else is checked in review.
+
+The project is small on purpose: one Fastify API, one Postgres database, two React apps. Write code that fits that size. When in doubt, choose the simpler option.
+
+## Contents
+
+1. [General](#1-general)
+2. [Naming](#2-naming)
+3. [Files, imports and exports](#3-files-imports-and-exports)
+4. [TypeScript](#4-typescript)
+5. [Frontend (booking app and dashboard)](#5-frontend-booking-app-and-dashboard)
+6. [Backend (API)](#6-backend-api)
+7. [Database and migrations](#7-database-and-migrations)
+8. [Shared package](#8-shared-package)
+9. [Feature flags](#9-feature-flags)
+10. [Testing](#10-testing)
+11. [Git and pull requests](#11-git-and-pull-requests)
+
+---
+
+## 1. General
+
+- **Readability first.** Code is read far more often than it's written. Prefer clear names and plain control flow over clever one-liners.
+- **Simple over flexible.** Build for the requirement in front of you. Don't add options, layers or generic helpers "for later".
+- **No duplication, but no premature abstraction.** Extract shared code the second time you need it and the two uses really are the same. Two similar-looking pieces of code that change for different reasons should stay separate.
+- **One responsibility per function.** A function does one thing, and its name says what. If you need "and" to describe it, split it.
+- **Size guidelines** (guides, not hard limits):
+  - Functions: aim for under ~40 lines.
+  - React components: aim for under ~150 lines. Beyond that, extract child components or a hook.
+  - Files: aim for under ~300 lines. Beyond that, split by responsibility.
+- **Early returns** over deep nesting. Handle the error or edge case first, then the main path.
+- **Comments explain why, not what.** Don't comment what the code already says. Do comment business rules, workarounds and non-obvious decisions. Use `/** JSDoc */` on exported functions when the name alone isn't enough.
+- **No dead code.** Delete unused code, commented-out code and unused dependencies. Git keeps the history.
+- **No client-specific code.** Never write `if (business.slug === 'some-client')`. Client differences go through [feature flags](#9-feature-flags).
+- **Formatting** is Prettier's job (`npm run format`): 2 spaces, single quotes, semicolons, trailing commas, 100-character lines. Don't hand-format or argue about style that Prettier decides. _(Enforced: Prettier, checked in CI.)_
+
+## 2. Naming
+
+| Thing                                 | Convention                             | Example                                     |
+| ------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| Variables, functions                  | `camelCase`                            | `availableSlots`, `getBusinessBySlug()`     |
+| Booleans                              | `is` / `has` / `can` / `should` prefix | `isLoading`, `hasReminder`, `canReschedule` |
+| Event handlers (frontend)             | `handle` + event; props `on` + event   | `handleSubmit`, `onSubmit`                  |
+| React components                      | `PascalCase`                           | `ServicePicker`                             |
+| Hooks                                 | `use` prefix                           | `useAvailableSlots`                         |
+| Types and interfaces                  | `PascalCase`, no `I` / `T` prefix      | `Appointment`, `ServiceCardProps`           |
+| Lookup objects (`as const`)           | `PascalCase`                           | `ErrorCodes`                                |
+| True constants                        | `UPPER_SNAKE_CASE`                     | `HOLD_DURATION_MINUTES`                     |
+| Environment variables                 | `UPPER_SNAKE_CASE`                     | `DATABASE_URL`                              |
+| Database tables and columns           | `snake_case`, tables plural            | `appointments.hold_expires_at`              |
+| API URL paths                         | `kebab-case`, plural nouns             | `/time-off`, `/appointments/:id`            |
+| JSON fields in API requests/responses | `camelCase`                            | `holdExpiresAt`                             |
+| Error codes                           | `UPPER_SNAKE_CASE`                     | `SLOT_TAKEN`                                |
+| Feature flag keys                     | lower case, dot-separated by area      | `payments`, `reminders.voice`               |
+
+Name things after what they mean in the business, using the same words as the product: _service_, _slot_, _hold_, _appointment_, _reminder_, _business_. Avoid vague names like `data`, `info`, `item`, `handleStuff`, `utils.ts`.
+
+## 3. Files, imports and exports
+
+### File names
+
+- React components: `PascalCase.tsx`, one exported component per file, named after the file (`ServicePicker.tsx` exports `ServicePicker`). Small private helper components used only in that file may live in the same file.
+- Hooks: `useSomething.ts`.
+- Everything else: `kebab-case.ts` (`api-client.ts`, `make-migration.ts`).
+- Backend feature files: `<feature>.<role>.ts` (`appointments.routes.ts`, `appointments.service.ts`).
+- Tests: next to the code, as `<file>.test.ts`, or in `test/` for API route tests.
+
+### Exports
+
+- **Named exports only.** No `export default`, except where a tool requires it (`vite.config.ts`, `tsup.config.ts`, `eslint.config.js`).
+- **No barrel files (`index.ts` re-exporting a folder) inside apps.** Import from the file that defines the thing. The one barrel is `packages/shared/src/index.ts`, because it's the package's public entry point.
+- Export only what other files use. Keep the rest private to the file.
+
+### Imports
+
+- Order, separated by a blank line when there are several groups:
+  1. Node built-ins (`node:fs`, `node:url`)
+  2. External packages (`fastify`, `react`)
+  3. Workspace packages (`@appt/shared`)
+  4. Relative imports (`./`, `../`)
+- Use `import type` for type-only imports. _(Enforced: `@typescript-eslint/consistent-type-imports`.)_
+- **API** relative imports include the `.js` extension (`./db/knex.js`), as Node's ES modules require. **Frontends and `packages/shared`** use extensionless imports (`./lib/api-client`); Vite resolves them.
+- No deep relative chains like `../../../`. If you need one, the file is probably in the wrong place.
+
+## 4. TypeScript
+
+- `strict` mode is on, including `noUncheckedIndexedAccess`. Don't turn checks off to make an error go away.
+- **No `any`.** Use `unknown` and narrow it, or write the proper type. _(Enforced: `@typescript-eslint/no-explicit-any`.)_
+- Avoid `as` casts. Cast only at a trust boundary you've validated (and prefer validating with Zod instead). Tests may cast to build fakes.
+- Avoid the non-null assertion `!`, except for things that are guaranteed to exist (such as `document.getElementById('root')` in `main.tsx`).
+- Let TypeScript infer local variable types. Annotate function parameters, exported functions' return types when it helps the reader, and anything crossing a module boundary.
+- Prefer string literal unions over `enum`: `type Status = 'held' | 'confirmed'`, or an `as const` object when the values are needed at runtime.
+- **`interface` vs `type`** depends on where the code lives:
+  - **Frontend** (`apps/booking`, `apps/dashboard`): use `interface` for object shapes such as props, component state and API results the app defines. Use `type` only for things an interface can't express (unions, mapped types). _(Enforced: `@typescript-eslint/consistent-type-definitions: interface`.)_
+  - **Backend** (`apps/api`) and **shared** (`packages/shared`): use `type` for all data structures. _(Enforced: `@typescript-eslint/consistent-type-definitions: type`.)_ The only exception is TypeScript module augmentation, such as adding `db` to `FastifyInstance`, which must use `interface`. Mark it with an `eslint-disable-next-line` comment explaining why.
+  - Types inferred from Zod schemas (`z.infer<typeof schema>`) are always `type`, in any app.
+
+## 5. Frontend (booking app and dashboard)
+
+Stack: React 19, Vite, Tailwind CSS 4. Both apps follow the same rules.
+
+### Components
+
+- **Declare components with `function`, not arrow functions.** _(Enforced: `func-style: declaration`.)_
+
+  ```tsx
+  // ✅
+  export function ServiceCard({ service, onSelect }: ServiceCardProps) { ... }
+
+  // ❌
+  export const ServiceCard = ({ service, onSelect }: ServiceCardProps) => { ... };
+  ```
+
+  The same goes for helpers and event handlers declared inside a component: `function handleSubmit() {}`. Inline callbacks passed straight to JSX or array methods may stay arrows: `onClick={() => onSelect(service.id)}`, `services.map((s) => ...)`.
+
+- **Props:** define an `interface` named `<Component>Props` directly above the component, and destructure the props in the signature.
+- **Order inside a component:**
+  1. Props destructuring (in the signature)
+  2. Plain variables and derived values (`const isFull = slots.length === 0`)
+  3. Function declarations (`function handleSelect() {}`)
+  4. State and context hooks (`useState`, `useContext`, custom hooks)
+  5. Effects (`useEffect`)
+  6. Early returns (loading, error, empty states)
+  7. The JSX `return`
+
+  Values that depend on state naturally come after the `useState` that creates them. The rule is that plain declarations don't get scattered between effects.
+
+  ```tsx
+  export function SlotPicker({ businessSlug, serviceId, onPick }: SlotPickerProps) {
+    const today = startOfToday();
+
+    function handlePick(slot: Slot) {
+      onPick(slot);
+    }
+
+    function handleDayChange(day: Date) {
+      setDate(day);
+    }
+
+    const [date, setDate] = useState(today);
+    const { slots, isLoading, error } = useAvailableSlots(businessSlug, serviceId, date);
+
+    useEffect(() => {
+      document.title = `Book · ${formatDay(date)}`;
+    }, [date]);
+
+    if (error) return <ErrorMessage error={error} />;
+    if (isLoading) return <Spinner />;
+
+    return <SlotGrid slots={slots} day={date} onDayChange={handleDayChange} onPick={handlePick} />;
+  }
+  ```
+
+- **Derive, don't sync.** If a value can be computed from props or state, compute it during render. Don't copy it into another `useState` and keep it updated with `useEffect`.
+- **`useEffect` is for synchronising with things outside React** (fetching, timers, subscriptions, the document title). Not for reacting to user events: handle those in the event handler.
+- **`useMemo` and `useCallback`: don't use them by default.** Add them only when there's a measured performance problem or a genuinely expensive computation (for example, computing a 7-day slot grid from hundreds of bookings). Leave a short comment saying why.
+- **Keep state as local as possible.** Lift it up only when two components need it. Use context only for app-wide values (logged-in user, feature flags, language), not as a general store.
+- **Lists** need a stable `key` from the data (`appointment.id`), never the array index.
+- **Conditional rendering:** use `&&` for one branch and a ternary for two. For more, return early or extract a component. Never put a nested ternary in JSX.
+- **Styling:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
+- **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
+- **Text:** keep user-facing strings in one place per screen so English/Urdu translation (Phase 4) is a swap, not a hunt.
+
+### Folder structure
+
+```
+src/
+  main.tsx              entry: renders <App />
+  App.tsx               routes and app-wide providers
+  lib/                  framework-free helpers: api-client.ts, format-date.ts
+  hooks/                hooks shared across features: useFeature.ts
+  components/           shared presentational components: Button.tsx, Spinner.tsx
+  features/<feature>/   everything for one feature, kept together
+    ServicePicker.tsx
+    useServices.ts
+    services-api.ts
+```
+
+Start inside `features/<feature>/`. Move something to `components/`, `hooks/` or `lib/` only when a second feature needs it.
+
+### Data fetching and API calls
+
+- All requests go through the API client in `src/lib/api-client.ts`. Components never call `fetch` directly.
+- Validate responses with the Zod schemas from `@appt/shared` at the API-client boundary, so components work with trusted, typed data.
+- Every request shows loading and error states. Show the user a plain message; log technical details to the console.
+- Remember that hiding a button doesn't secure anything. The API decides what's allowed (see [Feature flags](#9-feature-flags)).
+
+## 6. Backend (API)
+
+Stack: Node.js 22, Fastify 5, Knex, Postgres, Zod.
+
+### Folder structure
+
+```
+apps/api/src/
+  index.ts                    starts the server (the only file that calls listen())
+  app.ts                      builds the Fastify app: plugins, error handler, modules
+  env.ts                      validated environment variables
+  db/                         knex.ts, migrations/, migration scripts
+  lib/                        small framework-free helpers: errors.ts, time.ts
+  modules/<feature>/          one folder per feature
+    <feature>.routes.ts       HTTP: parse and validate input, call the service, shape the response
+    <feature>.service.ts      business rules; no HTTP objects (request/reply) in here
+    <feature>.repository.ts   Knex queries (add when queries are more than a line or two)
+    <feature>.schemas.ts      Zod schemas used only by this feature (shared ones go in @appt/shared)
+```
+
+Modules are created as features need them. A module with only `routes.ts` is fine; add the service or repository file when there's logic or queries worth separating.
+
+### Layers
+
+- **Routes are thin.** They validate input with Zod, pull the tenant and user from the request, call a service function and return the result. No SQL and no business rules in routes.
+- **Services hold the business rules** (slot calculation, booking, rescheduling). They receive plain values (`businessId`, `input`) and the `db` (or a transaction), never `request` or `reply`. That keeps them easy to test.
+- **Repositories hold queries.** Name them after what they return: `findAppointmentsForDay`, `insertHold`.
+- Pass a Knex transaction (`trx`) through functions that write several rows, so they either all succeed or all fail.
+- Register routes as Fastify plugins written with `function`:
+
+  ```ts
+  export async function appointmentRoutes(app: FastifyInstance) {
+    app.get('/appointments', async (request) => { ... });
+  }
+  ```
+
+### Validation
+
+- Validate every external input (body, query, params, headers, webhooks) with Zod at the route, before it reaches a service.
+- Validate environment variables once, at startup, in `env.ts`. Read config from `env`, never from `process.env` elsewhere.
+
+### Error handling
+
+- All errors leave the API in one shape: `{ "error": { "code": "SLOT_TAKEN", "message": "..." } }`. The central error handler in `app.ts` does this; routes don't build error responses themselves.
+- Throw `AppError` (from `src/lib/errors.ts`) for expected failures, with an HTTP status and a code from `ErrorCodes` in `@appt/shared`:
+
+  ```ts
+  throw new AppError(409, ErrorCodes.SLOT_TAKEN, 'This time was just booked by someone else');
+  ```
+
+- Zod validation errors become `400 VALIDATION_ERROR` automatically.
+- Unexpected errors become `500 INTERNAL_ERROR`. The real error is logged, and never sent to the client.
+- Translate database errors where they happen. For example, catch the exclusion-constraint error (`23P01`) in the booking service and throw `SLOT_TAKEN`.
+- Don't swallow errors. If you catch one, handle it meaningfully or rethrow it.
+
+### HTTP conventions
+
+| Situation                                         | Status                                   |
+| ------------------------------------------------- | ---------------------------------------- |
+| Read succeeded                                    | `200`                                    |
+| Created                                           | `201`, return the created resource       |
+| Success with no body                              | `204`                                    |
+| Invalid input                                     | `400 VALIDATION_ERROR`                   |
+| Not logged in                                     | `401 UNAUTHORIZED`                       |
+| Logged in but not allowed, or feature not enabled | `403 FORBIDDEN` / `403 FEATURE_DISABLED` |
+| Doesn't exist (or belongs to another business)    | `404 NOT_FOUND`                          |
+| Conflict, e.g. slot taken                         | `409 SLOT_TAKEN`                         |
+
+- **Every query that touches business data filters by `business_id`.** One business must never be able to read or change another's data. Take the `businessId` from the logged-in session or the booking link's slug, never from the request body.
+
+### Logging
+
+- Use the Fastify logger (`request.log` in routes, `app.log` elsewhere), not `console.log`.
+- Log structured data: `request.log.info({ appointmentId }, 'appointment confirmed')`.
+- Never log secrets, passwords, session tokens or full phone numbers.
+
+## 7. Database and migrations
+
+- **Every schema change is a migration.** Create one with `npm run db:make -- <snake_case_name>`. Never edit a migration that's already committed; add a new one.
+- Migrations run on a plain connection (no camelCase mapping), so **write table and column names in `snake_case` inside migrations**. App code uses `camelCase`; `createDb()` converts.
+- Every migration has a working `down` (CI runs migrate → rollback → migrate).
+- Standard columns: `id` (`uuid`, default `gen_random_uuid()`), `created_at` and `updated_at` (`timestamptz`, default `now()`).
+- Times are `timestamptz` and stored in UTC. Convert to the business's time zone only for display and for business rules like "10:00 the day before".
+- Money is stored as integers in the smallest unit (paisa), never as floats.
+- Enforce rules in the database where possible: `NOT NULL`, foreign keys, `CHECK` constraints, unique indexes, and the exclusion constraint against double-booking. Application checks are for friendly error messages; the database is the final guard.
+- Index columns used in `WHERE` and `JOIN` clauses, starting with `business_id`.
+- Use Knex's query builder with bound values. Never build SQL by concatenating strings. When `knex.raw` is needed, pass values as bindings (`?`).
+
+## 8. Shared package
+
+`packages/shared` holds what the API and both apps must agree on: Zod schemas for request and response bodies, inferred types, error codes and feature flag keys.
+
+- It must stay browser-safe: no Node imports, no database code.
+- Define the Zod schema, then infer the type from it: `export type Service = z.infer<typeof service>`. Don't write the same shape twice.
+- Only put something here when at least two apps use it.
+
+## 9. Feature flags
+
+Different clients get different features (see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md)). The rules for everyday code:
+
+- Check features only through the feature service (backend) or the `useFeature` hook / `<FeatureGate>` component (frontend). Never compare client names, slugs or IDs.
+- **The API is the authority.** Every route, service and background task belonging to a flagged feature checks the flag on the server. Hiding UI in the frontend is for user experience only.
+- Use the typed keys from `@appt/shared` (`FeatureKeys`), never hand-typed strings.
+- A missing or unknown flag counts as **disabled**.
+- Code for a flagged feature lives in its own module, so turning it off is a single check at the module's entry points, not `if`s spread through other code.
+
+## 10. Testing
+
+- Test runner: Vitest (`npm test`).
+- **Test behaviour, not implementation.** For the API, call routes with `app.inject()` and check the status and body.
+- Business rules (slot calculation, reminder timing, feature flag resolution) get thorough unit tests, including edge cases.
+- Tests that need the database run against a real Postgres, not mocks, so constraints like the double-booking guard are actually tested.
+- Name tests as sentences describing behaviour: `it('returns 409 when the slot was just taken')`.
+- Every bug fix comes with a test that fails without the fix.
+
+## 11. Git and pull requests
+
+- Branch from `main`: `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat: add slot engine`, `fix: release expired holds`, `chore: update dependencies`. Use the imperative mood and keep the subject under ~72 characters.
+- Keep pull requests focused on one change. Separate refactors from feature work.
+- Before pushing, run: `npm run format:check && npm run lint && npm run typecheck && npm test`. CI runs the same checks and must be green before merging.
+- Update `docs/PLAN.md` when a phase is completed or its scope changes, and this document when a convention changes.

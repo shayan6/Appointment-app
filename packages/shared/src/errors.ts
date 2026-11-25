@@ -12,6 +12,7 @@ export const apiError = z.object({
 export type ApiError = z.infer<typeof apiError>;
 
 export const ErrorCodes = {
+  BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
   INTERNAL: 'INTERNAL_ERROR',
