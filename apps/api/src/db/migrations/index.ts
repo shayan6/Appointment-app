@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 
 import * as m20261124000000_extensions from './20261124000000_extensions.js';
-// @imports-end (do not remove: used by scripts/make-migration.ts)
+// @imports-end (do not remove: used by src/db/make-migration.ts)
 
 /**
  * Migrations are registered explicitly instead of read from a directory.
@@ -10,7 +10,7 @@ import * as m20261124000000_extensions from './20261124000000_extensions.js';
  */
 const migrations: Record<string, Knex.Migration> = {
   '20261124000000_extensions': m20261124000000_extensions,
-  // @migrations-end (do not remove: used by scripts/make-migration.ts)
+  // @migrations-end (do not remove: used by src/db/make-migration.ts)
 };
 
 export const migrationSource: Knex.MigrationSource<string> = {

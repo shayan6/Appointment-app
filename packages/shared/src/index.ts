@@ -1,0 +1,6 @@
+/**
+ * Request/response shapes shared by the API and both frontends.
+ * Browser-safe: no Node imports here.
+ */
+export * from './health';
+export * from './errors';

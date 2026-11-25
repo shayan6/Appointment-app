@@ -1,58 +1,53 @@
 # Appointment app
 
-Online booking through a shared link, automatic reminders the day before (WhatsApp, SMS, voice call), and a dashboard for the business.
+Customers book through a shared link (WhatsApp or QR code) and get a reminder the day before. The business manages bookings from a dashboard. Built for a few hundred to a few thousand users, so it stays simple: one API, one Postgres database, two small frontends.
 
 ## Structure
 
 ```
-apps/api         Fastify API: public booking routes, dashboard routes, webhooks     :4000
-apps/worker      BullMQ worker: reminders, retries, hold expiry
-apps/booking     Customer booking app (Next.js)                                     :3000
-apps/dashboard   Business dashboard (Vite + React)                                  :5173
-packages/db      Knex instance, migrations, table row types
-packages/core    Pure domain logic (slot engine, booking rules, ref codes)
-packages/contracts  Zod schemas shared by API and frontends
-packages/config  Env loading + validation
+apps/api         Fastify + Knex API (routes, database, migrations)   :4000
+apps/booking     Customer booking app (Vite + React)                  :3000
+apps/dashboard   Business dashboard (Vite + React)                    :5173
+packages/shared  Zod schemas + types used by the API and both apps
+docs/PLAN.md     Implementation plan
 ```
 
 ## Requirements
 
-- Node.js 22+ (`.nvmrc`)
-- npm 10+ (comes with Node 22); this repo uses npm workspaces
-- Docker (Docker Desktop on Windows/macOS) for Postgres 17 and Redis 7
+- Node.js 22+ (npm comes with it)
+- Docker Desktop, for the local Postgres. Or point `DATABASE_URL` at any Postgres 15+ you already have.
 
 ## First run
 
 ```bash
 npm install
-cp .env.example .env
-npm run db:up       # start Postgres + Redis
-npm run db:migrate  # apply migrations
-npm run dev         # api, worker, booking and dashboard together
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
+npm run db:up               # start Postgres in Docker
+npm run db:migrate
+npm run dev                 # api + booking + dashboard together
 ```
 
 - API health: http://localhost:4000/health
 - Booking app: http://localhost:3000/b/demo
-- Dashboard: http://localhost:5173 (shows API, database and Redis status)
+- Dashboard: http://localhost:5173
 
-## Common commands
+## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Run every app in watch mode |
-| `npm run dev -w @appt/api` | Run one app |
-| `npm install zod -w @appt/api` | Add a dependency to one workspace |
-| `npm test` | Unit and API tests |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Code quality |
-| `npm run db:make -- add_businesses` | New migration (created and registered) |
-| `npm run db:migrate` / `npm run db:rollback` | Apply / undo the last batch |
-| `npm run db:status` | List applied and pending migrations |
+| `npm run dev` | Run the API and both apps |
+| `npm run dev -w @appt/api` | Run just one of them |
+| `npm test` | Tests |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting |
+| `npm run db:make -- add_businesses` | Create a new migration (it's registered automatically) |
+| `npm run db:migrate` / `npm run db:rollback` | Apply / undo migrations |
+| `npm run db:status` | Show applied and pending migrations |
+| `npm install <pkg> -w @appt/api` | Add a package to one app |
 
 ## Conventions
 
-- **Database:** `snake_case` columns, `camelCase` in TypeScript. `createDb()` converts both ways, so repositories never deal with it.
-- **Migrations** are registered in `packages/db/src/migrations/index.ts` (`db:make` does this). Never edit a migration that has been merged; add a new one.
-- **Row types** for each table go in `packages/db/src/tables.ts` together with its migration, so `db('table')` stays typed.
-- **Double-booking** is prevented by a Postgres `EXCLUDE` constraint (needs `btree_gist`, enabled in the first migration). Catch `PG_EXCLUSION_VIOLATION` and return `SLOT_TAKEN` (409).
-- **API errors** always use the `ApiError` shape from `@appt/contracts`.
-- **Times** are stored as `timestamptz` (UTC) and converted with the business's time zone.
+- Database columns are `snake_case`, TypeScript is `camelCase`. `createDb()` converts both ways.
+- Never edit a migration that's already committed; add a new one.
+- Add each table's row type to `apps/api/src/db/tables.ts` with its migration, so Knex queries stay typed.
+- API errors always look like `{ "error": { "code", "message" } }`.
+- Times are stored in UTC (`timestamptz`) and shown in the business's time zone.

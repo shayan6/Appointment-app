@@ -2,7 +2,6 @@
   "name": "appointment-app",
   "private": true,
   "type": "module",
-  "packageManager": "npm@10.9.0",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -11,29 +10,29 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "dev": "concurrently -k -n api,booking,dashboard -c blue,green,magenta \"npm run dev -w @appt/api\" \"npm run dev -w @appt/booking\" \"npm run dev -w @appt/dashboard\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:migrate": "npm run migrate -w @appt/db",
-    "db:rollback": "npm run rollback -w @appt/db",
-    "db:make": "npm run make -w @appt/db --",
-    "db:status": "npm run status -w @appt/db"
+    "db:migrate": "npm run db:migrate -w @appt/api",
+    "db:rollback": "npm run db:rollback -w @appt/api",
+    "db:status": "npm run db:status -w @appt/api",
+    "db:make": "npm run db:make -w @appt/api --"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.0",
     "@types/node": "^22.15.0",
+    "concurrently": "^9.2.0",
     "eslint": "^9.30.0",
     "eslint-config-prettier": "^10.1.0",
     "globals": "^16.3.0",
     "prettier": "^3.6.0",
     "tsx": "^4.20.0",
-    "turbo": "^2.5.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.38.0",
     "vitest": "^3.2.0"

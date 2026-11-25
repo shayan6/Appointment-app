@@ -8,20 +8,18 @@
     "build": "tsup",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "tsx src/db/migrate.ts latest",
+    "db:rollback": "tsx src/db/migrate.ts rollback",
+    "db:status": "tsx src/db/migrate.ts status",
+    "db:make": "tsx src/db/make-migration.ts"
   },
   "dependencies": {
-    "@appt/config": "*",
-    "@appt/contracts": "*",
-    "@appt/core": "*",
-    "@appt/db": "*",
+    "@appt/shared": "*",
     "@fastify/cors": "^11.0.0",
-    "@fastify/helmet": "^13.0.0",
-    "@fastify/sensible": "^6.0.0",
-    "@sentry/node": "^9.40.0",
     "fastify": "^5.4.0",
-    "fastify-plugin": "^5.0.0",
-    "ioredis": "^5.6.0",
+    "knex": "^3.1.0",
+    "pg": "^8.16.0",
     "zod": "^3.25.0"
   },
   "devDependencies": {

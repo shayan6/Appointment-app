@@ -1,9 +1,8 @@
-import { baseEnv, parseEnv } from '@appt/config';
-import { createDb } from '../src/index.js';
+import { env } from '../env.js';
+import { createDb } from './knex.js';
 
-const env = parseEnv(baseEnv.pick({ DATABASE_URL: true }));
 const command = process.argv[2] ?? 'latest';
-const db = createDb({ connectionString: env.DATABASE_URL, pool: { max: 1 } });
+const db = createDb(env.DATABASE_URL);
 
 try {
   if (command === 'latest') {

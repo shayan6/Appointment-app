@@ -1,51 +1,62 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
-import helmet from '@fastify/helmet';
-import sensible from '@fastify/sensible';
-import type { Knex } from '@appt/db';
-import type { Redis } from 'ioredis';
-import { errorHandler } from './plugins/error-handler.js';
+import { ZodError } from 'zod';
+import { ErrorCodes, type ApiError } from '@appt/shared';
+import type { Knex } from './db/knex.js';
 import { healthRoutes } from './routes/health.js';
 
-export interface AppDeps {
-  db: Knex;
-  redis: Redis;
+declare module 'fastify' {
+  interface FastifyInstance {
+    db: Knex;
+  }
 }
 
-export interface BuildAppOptions {
-  deps: AppDeps;
+export interface AppOptions {
+  db: Knex;
   corsOrigins: string[];
   logLevel?: string;
   prettyLogs?: boolean;
 }
 
-declare module 'fastify' {
-  interface FastifyInstance {
-    deps: AppDeps;
-  }
-}
-
-/** Builds the app without listening, so tests can use `app.inject()`. */
-export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> {
+/** Builds the app without starting it, so tests can call `app.inject()`. */
+export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: opts.logLevel ?? 'info',
-      redact: ['req.headers.authorization', 'req.headers.cookie'],
       ...(opts.prettyLogs ? { transport: { target: 'pino-pretty' } } : {}),
     },
-    // Behind a load balancer / reverse proxy in production.
     trustProxy: true,
-    genReqId: () => crypto.randomUUID(),
   });
 
-  app.decorate('deps', opts.deps);
-
-  await app.register(helmet);
+  app.decorate('db', opts.db);
   await app.register(cors, { origin: opts.corsOrigins, credentials: true });
-  await app.register(sensible);
-  await app.register(errorHandler);
+
+  // Every error leaves the API in the same shape: { error: { code, message } }.
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError) {
+      const body: ApiError = {
+        error: { code: ErrorCodes.VALIDATION, message: 'Invalid request', details: err.flatten() },
+      };
+      return reply.status(400).send(body);
+    }
+    const status = err.statusCode ?? 500;
+    if (status >= 500) req.log.error({ err }, 'request failed');
+    const body: ApiError = {
+      error: {
+        code: status >= 500 ? ErrorCodes.INTERNAL : (err.code ?? 'ERROR'),
+        message: status >= 500 ? 'Something went wrong' : err.message,
+      },
+    };
+    return reply.status(status).send(body);
+  });
+
+  app.setNotFoundHandler((req, reply) => {
+    const body: ApiError = {
+      error: { code: ErrorCodes.NOT_FOUND, message: `Route ${req.method} ${req.url} not found` },
+    };
+    return reply.status(404).send(body);
+  });
 
   await app.register(healthRoutes);
-
   return app;
 }

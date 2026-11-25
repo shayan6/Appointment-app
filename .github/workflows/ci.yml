@@ -18,15 +18,9 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U appt" --health-interval 5s --health-timeout 3s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       NODE_ENV: test
       DATABASE_URL: postgres://appt:appt@localhost:5432/appt
-      REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,8 +31,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      # Migrations must apply cleanly to an empty database, and roll back.
+      # Migrations must apply to an empty database and roll back cleanly.
       - run: npm run db:migrate
       - run: npm run db:rollback && npm run db:migrate
-      - run: npm run test
+      - run: npm test
       - run: npm run build

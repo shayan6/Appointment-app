@@ -1,39 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import type { Knex } from '@appt/db';
-import type { Redis } from 'ioredis';
-import { healthResponse } from '@appt/contracts';
+import { healthResponse } from '@appt/shared';
+import type { Knex } from '../src/db/knex.js';
 import { buildApp } from '../src/app.js';
 
-function fakeDeps(opts: { dbUp: boolean; redisUp: boolean }) {
-  const db = { raw: async () => (opts.dbUp ? {} : Promise.reject(new Error('db down'))) } as unknown as Knex;
-  const redis = {
-    ping: async () => (opts.redisUp ? 'PONG' : Promise.reject(new Error('redis down'))),
-  } as unknown as Redis;
-  return { db, redis };
-}
+const fakeDb = (up: boolean) =>
+  ({ raw: async () => (up ? {} : Promise.reject(new Error('db down'))) }) as unknown as Knex;
 
-async function app(opts: { dbUp: boolean; redisUp: boolean }) {
-  return buildApp({ deps: fakeDeps(opts), corsOrigins: [], logLevel: 'silent' });
-}
+const appWith = (dbUp: boolean) => buildApp({ db: fakeDb(dbUp), corsOrigins: [], logLevel: 'silent' });
 
 describe('GET /health', () => {
-  it('returns 200 when all dependencies are up', async () => {
-    const res = await (await app({ dbUp: true, redisUp: true })).inject('/health');
+  it('returns 200 when the database is up', async () => {
+    const res = await (await appWith(true)).inject('/health');
     expect(res.statusCode).toBe(200);
-    const body = healthResponse.parse(res.json());
-    expect(body.checks).toEqual({ database: 'ok', redis: 'ok' });
+    expect(healthResponse.parse(res.json()).database).toBe('ok');
   });
 
-  it('returns 503 when a dependency is down', async () => {
-    const res = await (await app({ dbUp: true, redisUp: false })).inject('/health');
+  it('returns 503 when the database is down', async () => {
+    const res = await (await appWith(false)).inject('/health');
     expect(res.statusCode).toBe(503);
-    expect(res.json().checks.redis).toBe('down');
+    expect(res.json().database).toBe('down');
   });
 });
 
 describe('unknown routes', () => {
   it('use the shared error shape', async () => {
-    const res = await (await app({ dbUp: true, redisUp: true })).inject('/nope');
+    const res = await (await appWith(true)).inject('/nope');
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('NOT_FOUND');
   });

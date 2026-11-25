@@ -7,6 +7,6 @@ export default defineConfig({
   platform: 'node',
   sourcemap: true,
   clean: true,
-  // Workspace packages ship TypeScript source, so bundle them into the build.
-  noExternal: [/^@appt\//],
+  // @appt/shared ships TypeScript source, so bundle it into the build.
+  noExternal: ['@appt/shared'],
 });

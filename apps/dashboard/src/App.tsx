@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { HealthResponse } from '@appt/contracts';
+import type { HealthResponse } from '@appt/shared';
 import { getHealth } from './api';
 
 export function App() {
@@ -22,8 +22,7 @@ export function App() {
         {health && (
           <ul className="mt-2 space-y-1 text-sm">
             <li>Overall: {health.status}</li>
-            <li>Database: {health.checks.database}</li>
-            <li>Redis: {health.checks.redis}</li>
+            <li>Database: {health.database}</li>
           </ul>
         )}
       </section>
