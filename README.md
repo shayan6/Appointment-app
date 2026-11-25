@@ -9,7 +9,7 @@ apps/api         Fastify + Knex API (routes, database, migrations)   :4000
 apps/booking     Customer booking app (Vite + React)                  :3000
 apps/dashboard   Business dashboard (Vite + React)                    :5173
 packages/shared  Zod schemas + types used by the API and both apps
-docs/PLAN.md     Implementation plan
+docs/            Plan, coding standards, feature flags
 ```
 
 ## Requirements
@@ -44,9 +44,18 @@ npm run dev                 # api + booking + dashboard together
 | `npm run db:status`                                     | Show applied and pending migrations                    |
 | `npm install <pkg> -w @appt/api`                        | Add a package to one app                               |
 
-## Conventions
+## Documentation
 
-- Database columns are `snake_case`, TypeScript is `camelCase`. `createDb()` converts both ways in app code. Migrations run on a plain connection, so write table and column names in `snake_case` there.
-- Never edit a migration that's already committed; add a new one.
-- API errors always look like `{ "error": { "code", "message" } }`.
-- Times are stored in UTC (`timestamptz`) and shown in the business's time zone.
+- [docs/PLAN.md](docs/PLAN.md): architecture, data model, API and the phase-by-phase plan
+- [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md): **the coding standards for this repo.** Read it before writing code; follow it for every change.
+- [docs/FEATURE_FLAGS.md](docs/FEATURE_FLAGS.md): how features are switched on and off per client
+
+The essentials:
+
+- Prettier formats, ESLint enforces the rules it can check. Run `npm run format:check && npm run lint && npm run typecheck && npm test` before pushing; CI runs the same.
+- React components and helpers are `function` declarations, not arrow-function constants.
+- Frontend object shapes use `interface`; API and shared code use `type`.
+- API code lives in `apps/api/src/modules/<feature>/`; routes stay thin, business rules go in services.
+- Expected API failures throw `AppError`; every error response is `{ "error": { "code", "message" } }`.
+- Database columns are `snake_case` (write them that way in migrations), TypeScript is `camelCase`.
+- Client differences go through feature flags, never `if (client === ...)`. The API is the authority.
