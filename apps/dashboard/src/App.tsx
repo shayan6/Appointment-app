@@ -13,7 +13,7 @@ export function App() {
   return (
     <main className="mx-auto max-w-2xl p-8">
       <h1 className="text-2xl font-semibold">Business dashboard</h1>
-      <p className="mt-1 text-neutral-500">Setup screens arrive in Phase 2.</p>
+      <p className="mt-1 text-neutral-500">Login and setup screens arrive in phases D1–D2.</p>
 
       <section className="mt-6 rounded-lg border border-neutral-200 p-4">
         <h2 className="font-medium">API status</h2>

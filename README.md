@@ -46,7 +46,9 @@ npm run dev                 # api + booking + dashboard together
 
 ## Documentation
 
-- [docs/PLAN.md](docs/PLAN.md): architecture, data model, API and the phase-by-phase plan
+- [docs/PLAN.md](docs/PLAN.md): architecture, data model, API, shared core phases and the recommended order
+- [docs/PLAN_DASHBOARD.md](docs/PLAN_DASHBOARD.md): dashboard + API track (business owner side)
+- [docs/PLAN_BOOKING.md](docs/PLAN_BOOKING.md): booking + API track (customer side and messaging)
 - [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md): **the coding standards for this repo.** Read it before writing code; follow it for every change.
 - [docs/FEATURE_FLAGS.md](docs/FEATURE_FLAGS.md): how features are switched on and off per client
 

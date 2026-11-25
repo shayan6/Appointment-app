@@ -2,7 +2,7 @@
 
 The app is sold to several clients, and each client can have a different set of features. One client takes online payments, another doesn't, a third has payments plus premium features. Feature flags turn features on and off per client, from the database, without changing code or redeploying.
 
-This document is the design. It's built in Phase 3 of [PLAN.md](./PLAN.md).
+This document is the design. It's built in phase C3 of [PLAN.md](./PLAN.md).
 
 ## Goals
 
@@ -170,8 +170,8 @@ Anything not triggered by an HTTP request checks the flag itself, before doing t
 
 ### Changing flags
 
-- **Phase 3:** a CLI script for the platform owner (you), e.g. `npm run features -- set <business-slug> payments on`, and `npm run features -- plan <business-slug> premium`. Each change writes to `feature_audit_log` and clears the cache.
-- **Later:** a small platform-admin screen, behind a `platform_admin` role that business owners never have. Business owners can see which features they have, but can't change them.
+- **Phase C3:** a CLI script for the platform owner (you), e.g. `npm run features -- set <business-slug> payments on`, and `npm run features -- plan <business-slug> premium`. Each change writes to `feature_audit_log` and clears the cache.
+- **Later (phase D5):** a small platform-admin screen, behind a `platform_admin` role that business owners never have. Business owners can see which features they have, but can't change them.
 
 ## Frontend
 

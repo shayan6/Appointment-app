@@ -75,7 +75,7 @@ appointments        id, ref_code, business_id, staff_id NULL, service_id, custom
                     hold_expires_at, reminder_channels text[], notes, created_at
 reminders           id, appointment_id, channel, send_at, status, attempts, last_error, provider_msg_id
 
--- feature flags (Phase 3, details in FEATURE_FLAGS.md)
+-- feature flags (phase C3, details in FEATURE_FLAGS.md)
 features            key, description, default_enabled, archived_at
 plans               id, key, name
 plan_features       plan_id, feature_key, enabled
@@ -122,80 +122,98 @@ Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the 
 
 ## Phases
 
-### Phase 0: Foundations ✅ done
+The work is split into three parts:
+
+- **Shared core (C):** what both apps need: foundation, standards, database and booking rules, feature flags. Below.
+- **Dashboard + API (D):** the business owner's side. Full plan: [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md).
+- **Booking + API (B):** the customer's side, including the messages customers receive. Full plan: [PLAN_BOOKING.md](./PLAN_BOOKING.md).
+
+Each track owns its API endpoints. Both tracks use the same booking service and feature service from the shared core, so rules like double-booking and feature checks are written once.
+
+### Shared core
+
+**C0: Foundation ✅ done**
 
 - npm workspaces, TypeScript, ESLint, Prettier, CI (format, lint, typecheck, migrate + rollback, test, build).
-- Docker Compose with Postgres; Knex with a migration runner (`db:migrate`, `db:rollback`, `db:status`, `db:make`) and the first migration (`btree_gist`).
-- Fastify API: `/health` (200 when Postgres is up, 503 when it's down), shared error shape, CORS for both apps, clean shutdown.
-- Booking app and dashboard skeletons (the dashboard shows the API status).
+- Docker Compose with Postgres; Knex with a migration runner and the first migration (`btree_gist`).
+- Fastify API: `/health`, shared error shape, CORS for both apps, clean shutdown. Booking app and dashboard skeletons.
 - **Start the long approvals now:** Meta Business verification + WhatsApp templates, SMS sender ID.
 
-### Phase 1: Coding standards ✅ done
+**C1: Coding standards ✅ done**
 
-- [CODING_STANDARDS.md](./CODING_STANDARDS.md): general rules, naming, files and imports, TypeScript, frontend, backend, database, shared package, feature flags, testing, git.
-- ESLint enforces what a linter can check: function declarations instead of arrow-function constants, `interface` in the frontends, `type` in the API and shared package, no `any`, type-only imports, no `console.log`.
-- Existing code brought in line: API split into `modules/<feature>/`, `AppError` for expected failures, dashboard API calls in `lib/api-client.ts`, Fastify's internal error codes mapped to `BAD_REQUEST`.
-- _From now on:_ every phase follows these standards, and they're updated when a convention changes.
+- [CODING_STANDARDS.md](./CODING_STANDARDS.md), enforced by ESLint where possible; existing code brought in line.
+- Every phase in every track follows them.
 
-### Phase 2: Database and booking logic (weeks 2–3)
+**C2: Database and booking core (weeks 1–2)**
 
-- Migrations for the data model: businesses, users, sessions, services, schedules, time off, customers, appointments, reminders.
-- Slot engine (`modules/slots/`): opening hours − breaks − time off − bookings, split by service duration, with unit tests.
-- Hold → confirm, exclusion constraint → 409 `SLOT_TAKEN`, reference codes, expire-holds timer.
-- Tenant isolation built in from the first query.
+- Migrations for businesses, users, sessions, services, schedules, time off, customers, appointments, reminders.
+- **Slot engine** (`modules/slots/`): opening hours − breaks − time off − bookings, split by service duration. Used by both the booking app and the dashboard.
+- **Booking service** (`modules/bookings/`): hold, confirm, cancel, reschedule, status changes, appointment history. Double-booking guard (`409 SLOT_TAKEN`), reference codes, expire-holds timer.
+- Tenant isolation from the first query.
+- **Demo seed** (`npm run db:seed`): a demo business with services, opening hours and an owner login, so both tracks can be built and tested straight away.
 - _Done when:_ two simultaneous confirms on one slot give one success and one 409 (test against real Postgres).
 
-### Phase 3: Feature flags (week 4)
+**C3: Feature flags (week 3)**
 
 Design: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 
-1. **Schema:** migrations for `features`, `plans`, `plan_features`, `business_features`, `feature_audit_log`, and `businesses.plan_id`. Seed the initial features (WhatsApp, SMS, voice reminders, payments, multiple staff, custom branding) and the Basic / Standard / Premium plans.
-2. **Shared keys:** `FeatureKeys` and `FeatureKey` in `packages/shared`, used by the API and both apps.
-3. **Backend:** `modules/features/` with the resolution rules (override → plan → default → off), a 60-second in-memory cache cleared on change, `requireFeature()` for routes, `assertFeatureEnabled()` for services and background tasks, and `403 FEATURE_DISABLED`. A startup check warns about keys missing from the database.
-4. **Managing flags:** a CLI for the platform owner (`npm run features -- set <slug> <feature> on|off`, `... plan <slug> <plan>`), writing to the audit log. Platform-admin API endpoints behind the `platform_admin` role.
-5. **Frontend:** `FeaturesProvider`, `useFeature()` and `<FeatureGate>` in both apps. `GET /public/b/:slug` returns customer-facing features now; `GET /auth/me` adds them when login arrives in Phase 4.
-6. **Tests:** every resolution rule, the 403 guard, tenant isolation, and fail-closed behaviour when flags can't be loaded.
+- Schema: `features`, `plans`, `plan_features`, `business_features`, `feature_audit_log`, `businesses.plan_id`; initial features and Basic / Standard / Premium plans.
+- `FeatureKeys` in `packages/shared`.
+- Feature service: override → plan → default → off; 60-second cache; `requireFeature()` for routes; `assertFeatureEnabled()` for services and the reminder timer; `403 FEATURE_DISABLED`.
+- CLI for the platform owner to set plans and overrides, with audit log.
+- `FeaturesProvider`, `useFeature()` and `<FeatureGate>` for both apps (each track wires them in: D1 from `/auth/me`, B1 from `/public/b/:slug`).
+- _Done when:_ changing a feature for one business in the database changes what the API allows for that business only, with no deploy.
 
-- _Done when:_ switching a feature for one business in the database changes what the API allows for that business only, with no deploy.
+### Dashboard + API track ([details](./PLAN_DASHBOARD.md))
 
-### Phase 4: Dashboard setup (week 5)
+| Phase | Scope                                                                       | Weeks |
+| ----- | --------------------------------------------------------------------------- | ----- |
+| D1    | Login, sessions, dashboard shell, client onboarding CLI                     | 1     |
+| D2    | Business profile, services, opening hours, days off, booking link + QR      | 1.5   |
+| D3    | Daily schedule, appointment actions, reschedule, manual bookings, customers | 1.5   |
+| D4    | Reminder settings, previews, tomorrow's reminder status                     | 1     |
+| D5    | (Later) Platform admin screen for clients, plans and features               | 1     |
 
-- Owner login; business profile, services, weekly hours, breaks, time off; booking link + QR code.
-- Dashboard loads the business's features from `/auth/me`; settings for disabled features are hidden.
-- Onboarding a new client (creating the business, owner account and plan) via the platform-admin CLI.
+### Booking + API track ([details](./PLAN_BOOKING.md))
 
-### Phase 5: Booking app (weeks 6–7)
+| Phase | Scope                                                       | Weeks |
+| ----- | ----------------------------------------------------------- | ----- |
+| B1    | Booking page, services, app shell, English/Urdu             | 1     |
+| B2    | Date and time picker with live free slots                   | 1     |
+| B3    | Contact details, hold, confirm, confirmation with reference | 1.5   |
+| B4    | Manage booking from a link: view, cancel, reschedule        | 1     |
+| B5    | WhatsApp + SMS confirmations, reminders, replies, webhooks  | 2.5   |
+| B6    | Urdu voice-call reminders (`reminders.voice`)               | 2     |
 
-- The 5 steps: service, date & time (7 days, booked times crossed out), contact details + reminder channels, summary, confirmation with reference.
-- Reminder channel choices show only the channels enabled for that business.
-- English/Urdu, mobile-first.
+### Launch
 
-### Phase 6: Dashboard operations (week 8)
+**L1: Launch (1 week)**
 
-- Daily schedule; confirm, cancel, complete, no-show; reschedule to open slots only.
+- Rate limits reviewed on all public routes, daily database backups + a restore test, sending hours, privacy policy, deploy to the VM, monitoring of `/health`.
 
-### Phase 7: WhatsApp + SMS (weeks 9–11)
+### Recommended order (one developer)
 
-- Confirmation message; reminders created/moved/removed with the booking; reminder settings (channels, 24h before / day before 10:00 / day before 18:00, preview).
-- The timer sends due reminders and retries failures (max 3 attempts); delivery webhooks update the status; Confirm/Reschedule replies.
-- Each send checks `reminders.whatsapp` / `reminders.sms` for that business; a disabled channel's reminder is skipped, not sent.
-- Tomorrow's list with sent / delivered / answered / failed / skipped.
-- _Done when:_ **pilot with one real business (MVP).**
+The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
-### Phase 8: Voice reminders (weeks 12–13)
+```
+C2 → C3 → B1 → B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+```
 
-- Behind the `reminders.voice` feature.
-- Urdu recording, outbound call, keypad response (1 confirm / 2 reschedule), retries, outcome in the dashboard.
+| Milestone                | After              | What works                                                                  |
+| ------------------------ | ------------------ | --------------------------------------------------------------------------- |
+| Customers can book       | B3 (week ~6)       | The demo business takes real bookings through its link                      |
+| Owners can run their day | D3 (week ~10)      | Set-up and the daily schedule in the dashboard                              |
+| **MVP pilot**            | B5 + D4 (week ~15) | Bookings plus WhatsApp/SMS confirmations and reminders, for one real client |
+| Premium ready            | B6 (week ~17)      | Voice-call reminders for clients with the feature                           |
+| Launch                   | L1 (week ~18)      | Live for paying clients                                                     |
 
-### Phase 9: Launch (week 14)
-
-- Rate limits on public routes, daily database backups + a restore test, sending only during sensible hours, privacy policy, deploy to the VM.
+Estimates assume part-time work by one developer.
 
 ### Later
 
-- **Online payments** (JazzCash, Easypaisa, Safepay) behind the `payments` feature, for the clients who buy it.
-- Multiple staff per business (`staff.multiple`), custom branding (`branding.custom`).
-- A platform-admin screen for managing clients, plans and features (the CLI covers this until then).
+- **Online payments** (JazzCash, Easypaisa, Safepay) behind the `payments` feature: the booking track's confirm step and the dashboard's payment views.
+- Multiple staff per business (`staff.multiple`), custom branding (`branding.custom`) beyond logo and colour.
+- D5 platform admin screen (the CLI covers this until then).
 
 ## Open decision
 

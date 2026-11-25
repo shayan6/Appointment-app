@@ -161,7 +161,7 @@ Stack: React 19, Vite, Tailwind CSS 4. Both apps follow the same rules.
 - **Conditional rendering:** use `&&` for one branch and a ternary for two. For more, return early or extract a component. Never put a nested ternary in JSX.
 - **Styling:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
 - **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
-- **Text:** keep user-facing strings in one place per screen so English/Urdu translation (Phase 4) is a swap, not a hunt.
+- **Text:** keep user-facing strings in one place per screen so English/Urdu translation (set up in phase B1) is a swap, not a hunt.
 
 ### Folder structure
 
