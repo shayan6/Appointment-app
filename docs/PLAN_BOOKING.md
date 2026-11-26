@@ -51,7 +51,7 @@ The steps follow the 5-step customer flow in the design: service → date & time
 | ------------------------------------------------- | ----------------------------------------------------- |
 | `GET /public/b/:slug/slots?serviceId&from&days=7` | Free start times per day, in the business's time zone |
 
-- Uses the slot engine from shared core C2: opening hours − breaks − time off − booked and held slots, split by the service's duration.
+- Uses the slot engine from shared core C2: opening hours (breaks are gaps between intervals) − time off − booked and held slots, in 15-minute steps, at least 1 hour ahead. Already built and tested in C2 (`getSlots`).
 - No slots in the past, nor too close to now (minimum notice, e.g. 1 hour; a business setting later).
 - Returns taken times too, marked as taken, so the screen can cross them out as in the design.
 

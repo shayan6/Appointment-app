@@ -1,6 +1,10 @@
 import type { Knex } from 'knex';
 
 import * as m20261124000000_extensions from './20261124000000_extensions.js';
+import * as m20261125194628_create_businesses_and_services from './20261125194628_create_businesses_and_services.js';
+import * as m20261125194932_create_users_and_sessions from './20261125194932_create_users_and_sessions.js';
+import * as m20261125194934_create_opening_hours_and_time_off from './20261125194934_create_opening_hours_and_time_off.js';
+import * as m20261125194935_create_appointments from './20261125194935_create_appointments.js';
 // @imports-end (do not remove: used by src/db/make-migration.ts)
 
 /**
@@ -10,6 +14,11 @@ import * as m20261124000000_extensions from './20261124000000_extensions.js';
  */
 const migrations: Record<string, Knex.Migration> = {
   '20261124000000_extensions': m20261124000000_extensions,
+  '20261125194628_create_businesses_and_services': m20261125194628_create_businesses_and_services,
+  '20261125194932_create_users_and_sessions': m20261125194932_create_users_and_sessions,
+  '20261125194934_create_opening_hours_and_time_off':
+    m20261125194934_create_opening_hours_and_time_off,
+  '20261125194935_create_appointments': m20261125194935_create_appointments,
   // @migrations-end (do not remove: used by src/db/make-migration.ts)
 };
 

@@ -28,7 +28,7 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 | `POST /auth/logout` | Ends the session                                                  |
 | `GET /auth/me`      | Current user, their business, and the business's enabled features |
 
-- Passwords hashed with argon2; sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
+- Passwords hashed with scrypt (`lib/passwords.ts`, built into Node); sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
 - A `requireAuth` hook puts `userId` and `businessId` on the request. Every dashboard route uses it, and takes the business **only** from the session.
 - Rate limit on `/auth/login` (e.g. 5 attempts per minute per IP and email).
 - **Onboarding a client** (no screen yet): `npm run admin -- create-business --name "..." --slug ... --owner-email ... --plan basic` creates the business, the owner account and the plan, and prints a temporary password.
@@ -46,20 +46,20 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 
 **API**
 
-| Endpoint                                                                       | Purpose                                                                    |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `GET /business`, `PUT /business`                                               | Name, slug, logo, time zone, address, contact phone                        |
-| `GET /services`, `POST /services`, `PUT /services/:id`, `DELETE /services/:id` | Services with duration and price (deleting archives it if it has bookings) |
-| `GET /schedule`, `PUT /schedule`                                               | Weekly opening hours and breaks, saved as one unit                         |
-| `GET /time-off`, `POST /time-off`, `DELETE /time-off/:id`                      | Holidays and closures                                                      |
+| Endpoint                                                                       | Purpose                                                                                  |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `GET /business`, `PUT /business`                                               | Name, slug, logo, time zone, address, contact phone                                      |
+| `GET /services`, `POST /services`, `PUT /services/:id`, `DELETE /services/:id` | Services with duration and price (deleting archives it if it has bookings)               |
+| `GET /opening-hours`, `PUT /opening-hours`                                     | Weekly opening hours: one or more intervals per day (gaps are breaks), saved as one unit |
+| `GET /time-off`, `POST /time-off`, `DELETE /time-off/:id`                      | Holidays and closures                                                                    |
 
-- Validation: durations in 5-minute steps, breaks inside opening hours, time-off end after start, slug unique and URL-safe.
+- Validation: durations in 5-minute steps, intervals on the same day don't overlap (the database also enforces this), time-off end after start, slug unique and URL-safe.
 - Changing hours or adding time off never cancels existing bookings automatically. The response lists bookings that now fall outside opening hours, so the owner can decide.
 
 **Dashboard**
 
 - **Services:** list, add/edit form (name, duration, price), active/inactive toggle.
-- **Opening hours:** one row per weekday with open/closed, times and breaks; "copy Monday to all weekdays".
+- **Opening hours:** one row per weekday with open/closed and one or more time ranges (e.g. 09:00–13:00 and 14:00–18:00 for a lunch break); "copy Monday to all weekdays".
 - **Days off:** list and add form with date range and reason.
 - **Booking link:** the public URL with a copy button, a WhatsApp share button, and a downloadable QR code (PNG) for printing.
 - **Custom branding** settings (logo, colour) shown only when `branding.custom` is on; the API rejects them otherwise.

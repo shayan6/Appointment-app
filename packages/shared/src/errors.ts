@@ -15,5 +15,13 @@ export const ErrorCodes = {
   BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
+  /** The chosen time isn't a bookable slot (closed, past, wrong step). */
+  SLOT_UNAVAILABLE: 'SLOT_UNAVAILABLE',
+  /** The chosen time was just taken by someone else. */
+  SLOT_TAKEN: 'SLOT_TAKEN',
+  /** The 10-minute hold ran out before the customer confirmed. */
+  HOLD_EXPIRED: 'HOLD_EXPIRED',
+  /** e.g. completing a cancelled appointment. */
+  INVALID_STATUS_CHANGE: 'INVALID_STATUS_CHANGE',
   INTERNAL: 'INTERNAL_ERROR',
 } as const;

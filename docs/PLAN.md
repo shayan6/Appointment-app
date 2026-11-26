@@ -33,7 +33,7 @@ WhatsApp / SMS / voice providers ──webhooks──► API
 | Database                | Postgres 17 + Knex 3 (migrations in TypeScript)                                                                    |
 | Validation              | Zod; shared schemas in `packages/shared`                                                                           |
 | Booking app + dashboard | Vite + React + Tailwind (react-router and TanStack Query added when needed)                                        |
-| Owner login             | Email + password (argon2), httpOnly session cookie; sessions table in Postgres                                     |
+| Owner login             | Email + password (scrypt, built into Node), httpOnly session cookie; sessions table in Postgres                    |
 | Feature flags           | Database tables (features, plans, per-tenant overrides) + one feature service in the API, cached in memory for 60s |
 | Background work         | A `setInterval` timer inside the API, using `FOR UPDATE SKIP LOCKED` so a second API instance would also be safe   |
 | Messaging               | WhatsApp Cloud API, an SMS provider, a voice provider; each one a small module with the same `send()` shape        |
@@ -63,17 +63,23 @@ docs/                   PLAN.md, CODING_STANDARDS.md, FEATURE_FLAGS.md
 ## Data model
 
 ```
-businesses          id, slug, name, logo_url, timezone, plan_id, reminder_settings jsonb
-users               id, business_id NULL, email, password_hash, role (owner | platform_admin)
-sessions            id, user_id, expires_at
-services            id, business_id, name, duration_min, price, active
-schedules           business_id, weekday, opens, closes, breaks jsonb
-time_off            business_id, starts_at, ends_at, reason
-customers           id, business_id, name, phone
-appointments        id, ref_code, business_id, staff_id NULL, service_id, customer_id,
-                    during tstzrange, status (held|confirmed|cancelled|completed|no_show|expired),
-                    hold_expires_at, reminder_channels text[], notes, created_at
-reminders           id, appointment_id, channel, send_at, status, attempts, last_error, provider_msg_id
+businesses          id, slug, name, logo_url, address, phone, timezone, (plan_id in C3)
+users               id, business_id NULL, email, name, password_hash, role (owner | platform_admin)
+sessions            token_hash, user_id, expires_at, last_seen_at
+services            id, business_id, name, description, duration_minutes, price_minor, currency,
+                    is_active, sort_order
+opening_hours       id, business_id, weekday (1 = Mon … 7 = Sun), opens_at, closes_at
+                    (one or more intervals per day; a break is the gap between two)
+time_off            id, business_id, starts_at, ends_at, reason
+customers           id, business_id, name, phone (+92…), unique per business
+appointments        id, business_id, service_id, customer_id, staff_id NULL, during tstzrange,
+                    status (held|confirmed|cancelled|completed|no_show|expired), hold_expires_at,
+                    ref_code, manage_token_hash, price_minor, currency (snapshot at booking),
+                    reminder_channels text[], notes, cancel_reason, confirmed_at, cancelled_at
+appointment_events  appointment_id, business_id, type, actor (customer|owner|system),
+                    actor_user_id, data, created_at   -- history of every change
+reminders           id, appointment_id, business_id, channel, send_at, status, attempts,
+                    last_error, provider_message_id, sent_at
 
 -- feature flags (phase C3, details in FEATURE_FLAGS.md)
 features            key, description, default_enabled, archived_at
@@ -91,7 +97,7 @@ EXCLUDE USING gist (business_id WITH =, during WITH &&)
 WHERE (status IN ('held','confirmed'));
 ```
 
-Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the same transaction marks that business's expired holds as `expired`, so a stale hold never blocks a slot.
+Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the same transaction marks that business's expired holds as `expired`, so a stale hold never blocks a slot. Money is stored in minor units (paisa): `150000` = Rs 1,500.
 
 **Tenant isolation:** every query on business data filters by `business_id`, taken from the session (dashboard) or the booking link's slug (public), never from the request body. Tests check that one business can't see another's data.
 
@@ -108,7 +114,7 @@ Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the 
 **Dashboard (login cookie):**
 
 - `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` (includes the business's enabled features)
-- `GET/PUT /business`, CRUD `/services`, `/schedule`, `/time-off`
+- `GET/PUT /business`, CRUD `/services`, `/opening-hours`, `/time-off`
 - `GET /appointments?date=`, `PATCH /appointments/:id`, `POST /appointments/:id/reschedule`
 - `GET/PUT /reminder-settings`, `GET /reminders?date=tomorrow`
 
@@ -144,14 +150,16 @@ Each track owns its API endpoints. Both tracks use the same booking service and 
 - [CODING_STANDARDS.md](./CODING_STANDARDS.md), enforced by ESLint where possible; existing code brought in line.
 - Every phase in every track follows them.
 
-**C2: Database and booking core (weeks 1–2)**
+**C2: Database and booking core ✅ done**
 
-- Migrations for businesses, users, sessions, services, schedules, time off, customers, appointments, reminders.
-- **Slot engine** (`modules/slots/`): opening hours − breaks − time off − bookings, split by service duration. Used by both the booking app and the dashboard.
-- **Booking service** (`modules/bookings/`): hold, confirm, cancel, reschedule, status changes, appointment history. Double-booking guard (`409 SLOT_TAKEN`), reference codes, expire-holds timer.
-- Tenant isolation from the first query.
-- **Demo seed** (`npm run db:seed`): a demo business with services, opening hours and an owner login, so both tracks can be built and tested straight away.
-- _Done when:_ two simultaneous confirms on one slot give one success and one 409 (test against real Postgres).
+- Migrations: businesses, services, users, sessions, opening hours, time off, customers, appointments, appointment history, reminders. Rules enforced by the database: double-booking (`appointments_no_overlap`), overlapping opening hours, slug format, durations in 5-minute steps, prices ≥ 0, confirmed bookings always have a customer and reference.
+- **Slot engine** (`modules/slots/`): opening hours (breaks are gaps between intervals) − time off − bookings and live holds, 15-minute steps, at least 1 hour's notice, correct across time zones and daylight saving. Booked times are returned as unavailable so the booking app can cross them out.
+- **Booking service** (`modules/bookings/`): `createHold` (10 minutes), `confirmHold` (customer by phone, reference code, manage-link token stored as a hash), `changeAppointmentStatus` / `cancelAppointment` (allowed transitions only; completed and no-show only once the appointment has started), `rescheduleAppointment`. Every change is recorded in `appointment_events`.
+- **Expire-holds timer** (`jobs/`): runs every minute inside the API.
+- **Helpers** (`lib/`): time zones (built on `Intl`), reference codes, password hashing (scrypt), tokens, phone numbers (Pakistani formats → `+92…`).
+- **Demo seed** (`npm run db:seed`): the `demo` business with services, opening hours with a lunch break, an owner login (`owner@demo.test` / `demo-password`) and three bookings.
+- Also done early, for B1: `GET /public/b/:slug` (business + active services).
+- **Tests:** 55 passing, including the done-criterion: of 5 simultaneous holds on one slot, exactly 1 succeeds and 4 get `SLOT_TAKEN`. Plus overlapping times, double confirmation, expired holds, status rules, rescheduling, tenant isolation, and daylight-saving edge cases.
 
 **C3: Feature flags (week 3)**
 

@@ -5,6 +5,7 @@ import { ErrorCodes, type ApiError } from '@appt/shared';
 import type { Knex } from './db/knex.js';
 import { AppError } from './lib/errors.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { publicRoutes } from './modules/public/public.routes.js';
 
 declare module 'fastify' {
   // Module augmentation has to use `interface` (declaration merging).
@@ -66,5 +67,6 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   await app.register(healthRoutes);
+  await app.register(publicRoutes);
   return app;
 }

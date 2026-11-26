@@ -1,5 +1,6 @@
 import knexFactory, { type Knex } from 'knex';
 import { migrationSource } from './migrations/index.js';
+import './tables.js';
 
 export type { Knex };
 
@@ -30,6 +31,13 @@ export function createMigrationDb(connectionString: string): Knex {
     pool: { min: 0, max: 1 },
     migrations: { migrationSource },
   });
+}
+
+/** Postgres error codes the app handles. */
+export const PG_EXCLUSION_VIOLATION = '23P01';
+
+export function isPgError(err: unknown, code: string): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === code;
 }
 
 function toSnake(value: string): string {

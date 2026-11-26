@@ -51,7 +51,11 @@ export default tseslint.config(
 
   // CLI scripts print to the terminal on purpose
   {
-    files: ['apps/api/src/db/migrate.ts', 'apps/api/src/db/make-migration.ts'],
+    files: [
+      'apps/api/src/db/migrate.ts',
+      'apps/api/src/db/make-migration.ts',
+      'apps/api/src/db/seed.ts',
+    ],
     rules: {
       'no-console': 'off',
     },

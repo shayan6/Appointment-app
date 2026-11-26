@@ -24,6 +24,7 @@ npm install
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 npm run db:up               # start Postgres in Docker
 npm run db:migrate
+npm run db:seed             # demo business at /b/demo
 npm run dev                 # api + booking + dashboard together
 ```
 
@@ -33,16 +34,17 @@ npm run dev                 # api + booking + dashboard together
 
 ## Commands
 
-| Command                                                 | What it does                                           |
-| ------------------------------------------------------- | ------------------------------------------------------ |
-| `npm run dev`                                           | Run the API and both apps                              |
-| `npm run dev -w @appt/api`                              | Run just one of them                                   |
-| `npm test`                                              | Tests                                                  |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting                             |
-| `npm run db:make -- add_businesses`                     | Create a new migration (it's registered automatically) |
-| `npm run db:migrate` / `npm run db:rollback`            | Apply / undo migrations                                |
-| `npm run db:status`                                     | Show applied and pending migrations                    |
-| `npm install <pkg> -w @appt/api`                        | Add a package to one app                               |
+| Command                                                 | What it does                                                                        |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run dev`                                           | Run the API and both apps                                                           |
+| `npm run dev -w @appt/api`                              | Run just one of them                                                                |
+| `npm test`                                              | Tests                                                                               |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting                                                          |
+| `npm run db:make -- add_businesses`                     | Create a new migration (it's registered automatically)                              |
+| `npm run db:migrate` / `npm run db:rollback`            | Apply / undo migrations                                                             |
+| `npm run db:seed`                                       | Reset the `demo` business with services, opening hours, an owner login and bookings |
+| `npm run db:status`                                     | Show applied and pending migrations                                                 |
+| `npm install <pkg> -w @appt/api`                        | Add a package to one app                                                            |
 
 ## Documentation
 
