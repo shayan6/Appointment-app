@@ -6,6 +6,9 @@
  *   booking app  http://localhost:3000/b/demo
  *   dashboard    owner@demo.test / demo-password  (login arrives in phase D1)
  *
+ * All features are on (the default). Try switching one off:
+ *   npm run features -- off demo reminders.voice
+ *
  * Safe to run repeatedly: it deletes the demo business and creates it again.
  * Never run it against production.
  */
@@ -126,6 +129,7 @@ try {
     `Seeded "${DEMO_SLUG}": ${services.length} services, opening hours, ${bookedTimes.length} bookings${openDay ? ` on ${openDay.date}` : ''}.`,
   );
   console.log(`Owner login: ${OWNER_EMAIL} / ${OWNER_PASSWORD}`);
+  console.log('Features: all on (try: npm run features -- off demo reminders.voice)');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;

@@ -141,6 +141,35 @@ export type ReminderRow = {
   updatedAt: Date;
 };
 
+export type FeatureRow = {
+  key: string;
+  description: string;
+  /** What a business gets unless it has its own setting. */
+  defaultEnabled: boolean;
+  createdAt: Date;
+};
+
+/** A business's own on/off setting for a feature. */
+export type BusinessFeatureRow = {
+  businessId: string;
+  featureKey: string;
+  enabled: boolean;
+  updatedBy: string | null;
+  updatedAt: Date;
+};
+
+export type FeatureAuditLogRow = {
+  id: string;
+  businessId: string | null;
+  featureKey: string;
+  /** null = no own setting (the default applied) */
+  oldValue: boolean | null;
+  newValue: boolean | null;
+  changedBy: string | null;
+  changedVia: string;
+  createdAt: Date;
+};
+
 declare module 'knex/types/tables' {
   // Module augmentation has to use `interface` (declaration merging).
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
@@ -155,5 +184,8 @@ declare module 'knex/types/tables' {
     appointments: AppointmentRow;
     appointment_events: AppointmentEventRow;
     reminders: ReminderRow;
+    features: FeatureRow;
+    business_features: BusinessFeatureRow;
+    feature_audit_log: FeatureAuditLogRow;
   }
 }

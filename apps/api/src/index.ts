@@ -3,6 +3,7 @@ import { createDb } from './db/knex.js';
 import { buildApp } from './app.js';
 import { expireHoldsTask } from './jobs/expire-holds.js';
 import { startScheduler } from './jobs/scheduler.js';
+import { warnAboutMissingFeatures } from './modules/features/features.service.js';
 
 const db = createDb(env.DATABASE_URL);
 const app = await buildApp({
@@ -13,6 +14,10 @@ const app = await buildApp({
 });
 
 await app.listen({ port: env.PORT, host: '0.0.0.0' });
+// A check, not a requirement: the API still starts (and /health reports 503) if Postgres is down.
+warnAboutMissingFeatures(db, app.log).catch((err) =>
+  app.log.error({ err }, 'could not check feature flags at startup'),
+);
 const stopScheduler = startScheduler(app, [expireHoldsTask]);
 
 // Stop timers, finish in-flight requests and close the DB pool on Ctrl+C / container stop.

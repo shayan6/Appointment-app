@@ -6,15 +6,28 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 
 **Starts after:** Shared core phases C2 (database and booking core) and C3 (feature flags).
 
+## UI library: Ant Design 6
+
+The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the current major version) and `@ant-design/icons` 6. It's for the dashboard only; the booking app keeps Tailwind, because it's a small, mobile-first customer page with its own look.
+
+- **Why:** the dashboard is forms, tables, date and time pickers, drawers and status tags. Ant Design has all of these ready, consistent and accessible, so the work goes into the business logic instead of building inputs.
+- **Version:** antd 6 needs React 18 or newer (the dashboard uses React 19) and `@ant-design/icons` 6. No React 19 compatibility patch is needed.
+- **Installed in D1:** `npm install antd @ant-design/icons -w @appt/dashboard`. The dashboard skeleton's Tailwind setup is removed at the same time, so the two styling systems don't fight.
+- **Set up once, in `App.tsx`:**
+  - `<ConfigProvider>` with the theme (brand colour, border radius, font) as design tokens, and the locale.
+  - `<App>` from antd, so `message`, `notification` and `Modal` are used through `App.useApp()` (they follow the theme; the static `message.success()` calls don't).
+  - `Layout` + `Menu` for the shell (header, side navigation, content).
+- How to use it day to day is in [CODING_STANDARDS.md](./CODING_STANDARDS.md#ant-design-dashboard).
+
 ## Phases at a glance
 
-| Phase | What the owner can do afterwards                                    | Weeks |
-| ----- | ------------------------------------------------------------------- | ----- |
-| D1    | Log in and see an empty dashboard for their business                | 1     |
-| D2    | Set up services, opening hours and days off; share the booking link | 1.5   |
-| D3    | See and manage the day's appointments, add bookings by hand         | 1.5   |
-| D4    | Choose and preview reminders, see tomorrow's reminder status        | 1     |
-| D5    | (Later) Platform admin screen for clients, plans and features       | 1     |
+| Phase | What the owner can do afterwards                                         | Weeks |
+| ----- | ------------------------------------------------------------------------ | ----- |
+| D1    | Log in and see an empty dashboard for their business (Ant Design set up) | 1     |
+| D2    | Set up services, opening hours and days off; share the booking link      | 1.5   |
+| D3    | See and manage the day's appointments, add bookings by hand              | 1.5   |
+| D4    | Choose and preview reminders, see tomorrow's reminder status             | 1     |
+| D5    | (Later) Platform admin screen for clients and their features             | 1     |
 
 ---
 
@@ -31,11 +44,13 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 - Passwords hashed with scrypt (`lib/passwords.ts`, built into Node); sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
 - A `requireAuth` hook puts `userId` and `businessId` on the request. Every dashboard route uses it, and takes the business **only** from the session.
 - Rate limit on `/auth/login` (e.g. 5 attempts per minute per IP and email).
-- **Onboarding a client** (no screen yet): `npm run admin -- create-business --name "..." --slug ... --owner-email ... --plan basic` creates the business, the owner account and the plan, and prints a temporary password.
+- **Onboarding a client** (no screen yet): `npm run admin -- create-business --name "..." --slug ... --owner-email ...` creates the business and the owner account, and prints a temporary password. All features are on; switch any off with `npm run features -- off <slug> <feature>`.
 
 **Dashboard**
 
-- react-router, with a login page and a protected layout (header with the business name, side navigation, logout).
+- Install Ant Design and set up `ConfigProvider` (theme tokens, locale) and antd's `App`, as described above; remove Tailwind from the dashboard.
+- react-router, with a login page and a protected layout built from `Layout`, `Layout.Sider` + `Menu` (side navigation), and a header with the business name and a logout `Dropdown`.
+- **Login page:** `Form` with `Input` (email), `Input.Password` and a submit `Button`; errors from the API shown with `Alert`.
 - `AuthProvider` loads `/auth/me` once; `FeaturesProvider` takes the features from it.
 - `lib/api-client.ts` gains `post`, `put`, `patch`, `delete`, and turns API error responses into a typed error the screens can show.
 - Redirect to login when any request returns 401.
@@ -58,11 +73,11 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 
 **Dashboard**
 
-- **Services:** list, add/edit form (name, duration, price), active/inactive toggle.
-- **Opening hours:** one row per weekday with open/closed and one or more time ranges (e.g. 09:00–13:00 and 14:00–18:00 for a lunch break); "copy Monday to all weekdays".
-- **Days off:** list and add form with date range and reason.
-- **Booking link:** the public URL with a copy button, a WhatsApp share button, and a downloadable QR code (PNG) for printing.
-- **Custom branding** settings (logo, colour) shown only when `branding.custom` is on; the API rejects them otherwise.
+- **Services:** `Table` of services; add/edit in a `Modal` or `Drawer` with a `Form` (`Input`, `InputNumber` for duration and price, `Switch` for active); delete behind `Popconfirm`.
+- **Opening hours:** one row per weekday with a `Switch` for open/closed and one or more `TimePicker.RangePicker` ranges (e.g. 09:00–13:00 and 14:00–18:00 for a lunch break), using `Form.List` to add and remove ranges; "copy Monday to all weekdays".
+- **Days off:** `Table` of closures; add with `DatePicker.RangePicker` and a reason.
+- **Booking link:** the public URL with `Typography.Text copyable`, a WhatsApp share button, and antd's `QRCode` component, downloadable as PNG for printing.
+- **Custom branding** settings (logo `Upload`, `ColorPicker`) shown only when `branding.custom` is on; the API rejects them otherwise.
 
 **Done when:** a new business can be fully set up from the dashboard, and the booking app shows the changes straight away.
 
@@ -87,11 +102,11 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 
 **Dashboard**
 
-- **Today view:** a timeline or list of the day's appointments, with date navigation (previous / today / next). Each row shows time, service, customer, status and reminder status icons.
-- **Appointment panel:** details, history, and actions (confirm, cancel with optional reason, complete, no-show, reschedule).
-- **Reschedule:** a date picker showing only free slots.
+- **Today view:** a `Table` (or `List`) of the day's appointments, with date navigation (`DatePicker` plus previous / today / next buttons). Each row shows time, service, customer, status as a `Tag`, and reminder status per channel as `Badge`s.
+- **Appointment panel:** a `Drawer` with `Descriptions` for the details, a `Timeline` of its history, and actions (confirm, cancel behind `Popconfirm` with an optional reason, complete, no-show, reschedule).
+- **Reschedule:** a `DatePicker` and the free slots for that day as selectable buttons.
 - **New booking** button for phone and walk-in bookings.
-- **Customers:** searchable list with each customer's past and upcoming appointments.
+- **Customers:** `Table` with `Input.Search`, and each customer's past and upcoming appointments.
 
 **Done when:** an owner can run a full day from the dashboard; rescheduling to a taken slot is impossible; the customer's booking page shows changes made in the dashboard.
 
@@ -111,8 +126,8 @@ The customer's side is in [PLAN_BOOKING.md](./PLAN_BOOKING.md). The shared found
 
 **Dashboard**
 
-- **Reminder settings:** a toggle per available channel (unavailable ones are hidden, or shown as "available on Premium"), send-time choice, message preview, call-script preview for voice.
-- **Tomorrow's reminders:** a list with status per channel, and a retry button for failed ones.
+- **Reminder settings:** a `Switch` per channel that's on for the business (channels switched off by the platform are hidden), send time as a `Radio.Group`, and the message / call-script preview in a `Card`.
+- **Tomorrow's reminders:** a `Table` with status per channel as `Badge`s, and a retry `Button` for failed ones.
 
 **Done when:** changing the send time moves tomorrow's scheduled reminders; a channel turned off by the platform disappears from the settings and the API refuses it.
 
@@ -124,19 +139,17 @@ Until this exists, the CLI from D1 and the feature-flag CLI from shared core C3 
 
 **API** (`platform_admin` role only)
 
-| Endpoint                                                | Purpose                                                                                  |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `GET /admin/businesses`, `POST /admin/businesses`       | List and onboard clients                                                                 |
-| `PUT /admin/businesses/:id/plan`                        | Change a client's plan                                                                   |
-| `GET /admin/businesses/:id/features`                    | Effective features, showing whether each comes from the plan, an override or the default |
-| `PUT /admin/businesses/:id/features/:key`, `DELETE ...` | Set or remove an override                                                                |
-| `GET /admin/plans`, `PUT /admin/plans/:id/features`     | Edit what each plan includes                                                             |
+| Endpoint                                                | Purpose                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /admin/businesses`, `POST /admin/businesses`       | List and onboard clients                                                        |
+| `GET /admin/businesses/:id/features`                    | Every feature, on/off, and whether it's the default or the client's own setting |
+| `PUT /admin/businesses/:id/features/:key`, `DELETE ...` | Switch a feature on/off for a client, or back to the default                    |
 
 **Dashboard**
 
-- An "Admin" area visible only to platform admins: clients list, client detail with plan and feature switches, plans editor, and the feature audit log.
+- An "Admin" area visible only to platform admins: clients `Table`, client detail with a `Switch` per feature, and the feature audit log.
 
-**Done when:** you can onboard a client and change their features without the CLI.
+**Done when:** you can onboard a client and switch their features without the CLI.
 
 ---
 

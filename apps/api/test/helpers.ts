@@ -9,6 +9,7 @@ const createdBusinessIds: string[] = [];
 
 export type TestBusiness = {
   businessId: string;
+  slug: string;
   serviceId: string;
   /** A date two days ahead, so slots are never in the past or inside the minimum notice. */
   date: LocalDate;
@@ -50,6 +51,7 @@ export async function createTestBusiness(db: Knex): Promise<TestBusiness> {
   const date = addDays(localDateOf(new Date(), TEST_TZ), 2);
   return {
     businessId: business.id,
+    slug,
     serviceId: service.id,
     date,
     at(time: string) {

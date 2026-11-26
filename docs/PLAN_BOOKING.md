@@ -134,7 +134,7 @@ The part customers experience most. Start the provider approvals in Phase C0 so 
 
 ## B6: Voice-call reminders
 
-Only for businesses with the `reminders.voice` feature (Premium).
+Behind the `reminders.voice` feature: on for every client by default, and can be switched off per client (e.g. one that doesn't want call costs).
 
 **API**
 
@@ -147,7 +147,7 @@ Only for businesses with the `reminders.voice` feature (Premium).
 
 **Booking app**
 
-- "Phone call" shown as a reminder choice only when the business has the feature.
+- "Phone call" shown as a reminder choice only when the feature is on for the business.
 
 **Done when:** a test customer receives the Urdu call, pressing 1 confirms in the dashboard, and businesses without the feature can't request calls.
 

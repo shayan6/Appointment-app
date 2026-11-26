@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { featureKey } from './features';
 
 /** Booking-link slugs: lowercase letters, digits and single hyphens ("city-clinic"). */
 export const businessSlug = z
@@ -34,6 +35,8 @@ export const publicService = z.object({
 export const bookingPageResponse = z.object({
   business: publicBusiness,
   services: z.array(publicService),
+  /** Customer-facing features enabled for this business, e.g. which reminder channels to offer. */
+  features: z.array(featureKey),
 });
 
 export type Money = z.infer<typeof money>;

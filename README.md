@@ -6,8 +6,8 @@ Customers book through a shared link (WhatsApp or QR code) and get a reminder th
 
 ```
 apps/api         Fastify + Knex API (routes, database, migrations)   :4000
-apps/booking     Customer booking app (Vite + React)                  :3000
-apps/dashboard   Business dashboard (Vite + React)                    :5173
+apps/booking     Customer booking app (Vite + React + Tailwind)       :3000
+apps/dashboard   Business dashboard (Vite + React + Ant Design)       :5173
 packages/shared  Zod schemas + types used by the API and both apps
 docs/            Plan, coding standards, feature flags
 ```
@@ -34,17 +34,18 @@ npm run dev                 # api + booking + dashboard together
 
 ## Commands
 
-| Command                                                 | What it does                                                                        |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`                                           | Run the API and both apps                                                           |
-| `npm run dev -w @appt/api`                              | Run just one of them                                                                |
-| `npm test`                                              | Tests                                                                               |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting                                                          |
-| `npm run db:make -- add_businesses`                     | Create a new migration (it's registered automatically)                              |
-| `npm run db:migrate` / `npm run db:rollback`            | Apply / undo migrations                                                             |
-| `npm run db:seed`                                       | Reset the `demo` business with services, opening hours, an owner login and bookings |
-| `npm run db:status`                                     | Show applied and pending migrations                                                 |
-| `npm install <pkg> -w @appt/api`                        | Add a package to one app                                                            |
+| Command                                                 | What it does                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run dev`                                           | Run the API and both apps                                                                |
+| `npm run dev -w @appt/api`                              | Run just one of them                                                                     |
+| `npm test`                                              | Tests                                                                                    |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Code checks and formatting                                                               |
+| `npm run db:make -- add_businesses`                     | Create a new migration (it's registered automatically)                                   |
+| `npm run db:migrate` / `npm run db:rollback`            | Apply / undo migrations                                                                  |
+| `npm run db:seed`                                       | Reset the `demo` business with services, opening hours, an owner login and bookings      |
+| `npm run features -- list demo`                         | Show a business's features; switch with `off`, `on`, `reset` (see docs/FEATURE_FLAGS.md) |
+| `npm run db:status`                                     | Show applied and pending migrations                                                      |
+| `npm install <pkg> -w @appt/api`                        | Add a package to one app                                                                 |
 
 ## Documentation
 

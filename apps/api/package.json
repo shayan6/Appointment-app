@@ -13,7 +13,8 @@
     "db:rollback": "tsx src/db/migrate.ts rollback",
     "db:status": "tsx src/db/migrate.ts status",
     "db:make": "tsx src/db/make-migration.ts",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "features": "tsx src/cli/features.ts"
   },
   "dependencies": {
     "@appt/shared": "*",

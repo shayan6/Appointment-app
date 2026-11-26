@@ -3,7 +3,9 @@ import cors from '@fastify/cors';
 import { ZodError } from 'zod';
 import { ErrorCodes, type ApiError } from '@appt/shared';
 import type { Knex } from './db/knex.js';
+import type { BusinessRow } from './db/tables.js';
 import { AppError } from './lib/errors.js';
+import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
 
@@ -12,6 +14,12 @@ declare module 'fastify' {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface FastifyInstance {
     db: Knex;
+    features: FeatureService;
+  }
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  interface FastifyRequest {
+    /** The business (tenant) this request is for, once a route has resolved it. */
+    business: BusinessRow | null;
   }
 }
 
@@ -33,6 +41,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   app.decorate('db', opts.db);
+  app.decorate('features', createFeatureService(opts.db, { log: app.log }));
+  app.decorateRequest('business', null);
   await app.register(cors, { origin: opts.corsOrigins, credentials: true });
 
   // Every error leaves the API in the same shape: { error: { code, message } }.

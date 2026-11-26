@@ -5,6 +5,7 @@ import * as m20261125194628_create_businesses_and_services from './2026112519462
 import * as m20261125194932_create_users_and_sessions from './20261125194932_create_users_and_sessions.js';
 import * as m20261125194934_create_opening_hours_and_time_off from './20261125194934_create_opening_hours_and_time_off.js';
 import * as m20261125194935_create_appointments from './20261125194935_create_appointments.js';
+import * as m20261126162949_create_feature_flags from './20261126162949_create_feature_flags.js';
 // @imports-end (do not remove: used by src/db/make-migration.ts)
 
 /**
@@ -19,6 +20,7 @@ const migrations: Record<string, Knex.Migration> = {
   '20261125194934_create_opening_hours_and_time_off':
     m20261125194934_create_opening_hours_and_time_off,
   '20261125194935_create_appointments': m20261125194935_create_appointments,
+  '20261126162949_create_feature_flags': m20261126162949_create_feature_flags,
   // @migrations-end (do not remove: used by src/db/make-migration.ts)
 };
 

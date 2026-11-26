@@ -23,7 +23,8 @@
     "db:rollback": "npm run db:rollback -w @appt/api",
     "db:status": "npm run db:status -w @appt/api",
     "db:seed": "npm run db:seed -w @appt/api",
-    "db:make": "npm run db:make -w @appt/api --"
+    "db:make": "npm run db:make -w @appt/api --",
+    "features": "npm run features -w @appt/api --"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.0",

@@ -99,7 +99,7 @@ Name things after what they mean in the business, using the same words as the pr
 
 ## 5. Frontend (booking app and dashboard)
 
-Stack: React 19, Vite, Tailwind CSS 4. Both apps follow the same rules.
+Stack: React 19 and Vite in both apps. The **booking app** is styled with Tailwind CSS 4; the **dashboard** uses **Ant Design 6** (see [Ant Design (dashboard)](#ant-design-dashboard)). Everything else in this section applies to both apps.
 
 ### Components
 
@@ -159,9 +159,25 @@ Stack: React 19, Vite, Tailwind CSS 4. Both apps follow the same rules.
 - **Keep state as local as possible.** Lift it up only when two components need it. Use context only for app-wide values (logged-in user, feature flags, language), not as a general store.
 - **Lists** need a stable `key` from the data (`appointment.id`), never the array index.
 - **Conditional rendering:** use `&&` for one branch and a ternary for two. For more, return early or extract a component. Never put a nested ternary in JSX.
-- **Styling:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
+- **Styling, booking app:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
+- **Styling, dashboard:** Ant Design components and theme tokens; no Tailwind. See below.
 - **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
 - **Text:** keep user-facing strings in one place per screen so English/Urdu translation (set up in phase B1) is a swap, not a hunt.
+
+### Ant Design (dashboard)
+
+The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app doesn't use it.
+
+- **Use the component before writing your own.** Forms, tables, pickers, modals, drawers, tags and layout all exist in antd. Build a custom component only when antd has nothing close, and then compose it from antd parts.
+- **Theme in one place.** Colours, radius and fonts are design tokens in the `<ConfigProvider theme={...}>` in `App.tsx`. Don't override antd's CSS classes (`.ant-btn { … }`) or hard-code colours in components; if something needs a different look, change a token, or a component token in the same `ConfigProvider`.
+- **Feedback through `App.useApp()`.** Use `const { message, modal, notification } = App.useApp()` inside components. Not the static `message.success()` / `Modal.confirm()`, which don't follow the theme or context.
+- **Forms:** `Form` with `Form.Item` `name` and `rules` for the user-friendly checks (required, length, format). The API still validates everything with Zod and is the authority; show its errors on the right field with `form.setFields`. Use `Form.useForm()` when the form is driven from code.
+- **Layout:** `Layout`, `Flex`, `Space`, `Row` / `Col` and `Card` for structure. No layout CSS of our own unless antd can't do it.
+- **Tables:** define `columns` with an explicit `key` (or `dataIndex`) per column, and set `rowKey` to the record's `id`. Keep column definitions outside the component when they don't depend on its state.
+- **Dates and times:** antd's pickers work with `dayjs` values. Convert to and from the API's ISO strings at the API-client boundary or the form's submit handler, in the business's time zone, never deep inside components.
+- **Icons:** import each icon by name from `@ant-design/icons` (`import { CalendarOutlined } from '@ant-design/icons'`).
+- **Imports:** named imports from `antd` (`import { Button, Table } from 'antd'`); no deep imports from `antd/es/...`.
+- The general React rules above still apply: function components, props `interface`s, no unnecessary `useMemo`/`useCallback`.
 
 ### Folder structure
 
@@ -287,7 +303,7 @@ Modules are created as features need them. A module with only `routes.ts` is fin
 
 Different clients get different features (see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md)). The rules for everyday code:
 
-- Check features only through the feature service (backend) or the `useFeature` hook / `<FeatureGate>` component (frontend). Never compare client names, slugs or IDs.
+- Check features only through the feature service (backend: `app.features`, `requireFeature()`) or the `useFeature` hook / `<FeatureGate>` component from `@appt/shared/react` (frontend). Never compare client names, slugs or IDs.
 - **The API is the authority.** Every route, service and background task belonging to a flagged feature checks the flag on the server. Hiding UI in the frontend is for user experience only.
 - Use the typed keys from `@appt/shared` (`FeatureKeys`), never hand-typed strings.
 - A missing or unknown flag counts as **disabled**.

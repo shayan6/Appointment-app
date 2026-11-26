@@ -35,7 +35,11 @@ export default tseslint.config(
 
   // Frontend: `interface` for object shapes
   {
-    files: ['apps/booking/**/*.{ts,tsx}', 'apps/dashboard/**/*.{ts,tsx}'],
+    files: [
+      'apps/booking/**/*.{ts,tsx}',
+      'apps/dashboard/**/*.{ts,tsx}',
+      'packages/shared/src/react/**/*.{ts,tsx}',
+    ],
     rules: {
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
     },
@@ -44,6 +48,7 @@ export default tseslint.config(
   // Backend and shared contracts: `type` for data structures
   {
     files: ['apps/api/**/*.ts', 'packages/shared/**/*.ts'],
+    ignores: ['packages/shared/src/react/**'],
     rules: {
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
     },
@@ -55,6 +60,7 @@ export default tseslint.config(
       'apps/api/src/db/migrate.ts',
       'apps/api/src/db/make-migration.ts',
       'apps/api/src/db/seed.ts',
+      'apps/api/src/cli/**/*.ts',
     ],
     rules: {
       'no-console': 'off',

@@ -34,16 +34,6 @@ export async function findAppointmentForUpdate(
     .first() as unknown as Promise<Appointment | undefined>;
 }
 
-export async function findAppointment(
-  db: Knex,
-  businessId: string,
-  appointmentId: string,
-): Promise<Appointment | undefined> {
-  return selectAppointment(db)
-    .where({ id: appointmentId, businessId })
-    .first() as unknown as Promise<Appointment | undefined>;
-}
-
 export async function insertHold(
   trx: Knex.Transaction,
   hold: {

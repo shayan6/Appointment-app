@@ -23,5 +23,7 @@ export const ErrorCodes = {
   HOLD_EXPIRED: 'HOLD_EXPIRED',
   /** e.g. completing a cancelled appointment. */
   INVALID_STATUS_CHANGE: 'INVALID_STATUS_CHANGE',
+  /** The business doesn't have this feature (feature flags). */
+  FEATURE_DISABLED: 'FEATURE_DISABLED',
   INTERNAL: 'INTERNAL_ERROR',
 } as const;
