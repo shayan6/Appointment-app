@@ -1,0 +1,43 @@
+import type { PublicService } from '@appt/shared';
+import { StatusMessage } from '../../components/StatusMessage';
+import { StepHeader } from '../../components/StepHeader';
+import { useI18n } from '../../i18n/useI18n';
+import { BOOKING_STEPS, STEP_TITLES, stepNumber } from './booking-steps';
+import { ServiceCard } from './ServiceCard';
+
+export interface ServiceStepProps {
+  services: PublicService[];
+  selectedServiceId: string | null;
+  onSelect: (serviceId: string) => void;
+}
+
+/** Step 1 of 5: the customer picks a service. */
+export function ServiceStep({ services, selectedServiceId, onSelect }: ServiceStepProps) {
+  const { t } = useI18n();
+  const title = t(STEP_TITLES.service);
+
+  if (services.length === 0) {
+    return <StatusMessage title={title} body={t('service.none')} />;
+  }
+
+  return (
+    <section>
+      <StepHeader
+        current={stepNumber('service')}
+        total={BOOKING_STEPS.length}
+        title={title}
+        hint={t('service.hint')}
+      />
+      <div role="radiogroup" aria-label={title} className="flex flex-col gap-3">
+        {services.map((service) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            isSelected={service.id === selectedServiceId}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

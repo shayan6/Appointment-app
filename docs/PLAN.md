@@ -32,7 +32,7 @@ WhatsApp / SMS / voice providers ──webhooks──► API
 | API             | Node.js 22 + Fastify 5 + TypeScript                                                                              |
 | Database        | Postgres 17 + Knex 3 (migrations in TypeScript)                                                                  |
 | Validation      | Zod; shared schemas in `packages/shared`                                                                         |
-| Booking app     | Vite + React + Tailwind CSS 4 (react-router added in B1)                                                         |
+| Booking app     | Vite + React + Tailwind CSS 4, English/Urdu (right-to-left); react-router added in B4                            |
 | Dashboard       | Vite + React + **Ant Design 6** (`antd`, `@ant-design/icons`), react-router and TanStack Query (added in D1)     |
 | Owner login     | Email + password (scrypt, built into Node), httpOnly session cookie; sessions table in Postgres                  |
 | Feature flags   | On/off per business in the database (all on by default) + one feature service in the API, read on every check    |
@@ -188,7 +188,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 
 | Phase | Scope                                                       | Weeks |
 | ----- | ----------------------------------------------------------- | ----- |
-| B1    | Booking page, services, app shell, English/Urdu             | 1     |
+| B1 ✅ | Booking page, services, app shell, English/Urdu             | 1     |
 | B2    | Date and time picker with live free slots                   | 1     |
 | B3    | Contact details, hold, confirm, confirmation with reference | 1.5   |
 | B4    | Manage booking from a link: view, cancel, reschedule        | 1     |
@@ -206,7 +206,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-C2 → C3 → B1 → B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After              | What works                                                                  |

@@ -21,27 +21,36 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 ---
 
-## B1: Booking page and services
+## B1: Booking page and services ✅ done
 
-**API** (`modules/public/`)
+**API** (`modules/public/`), built in C2/C3:
 
-| Endpoint              | Purpose                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `GET /public/b/:slug` | Business name, logo, address, time zone, active services (name, duration, price), and customer-facing features |
+| Endpoint              | Purpose                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /public/b/:slug` | Business name, logo, address, time zone, active services (name, description, duration, price), and customer-facing features |
 
-- Only what a customer needs is returned. No owner data, no internal IDs beyond what the next steps use.
-- Unknown or inactive business → `404` with a friendly message.
-- Customer-facing features returned here: the reminder channels (`reminders.whatsapp`, `reminders.sms`, `reminders.voice`), `payments` (later) and `branding.custom`.
+- Only what a customer needs is returned. Unknown business (or malformed slug) → `404`; the slug is case-insensitive.
 
-**Booking app**
+**Booking app** (`apps/booking/src`):
 
-- react-router with `/b/:slug` and the step routes underneath. Booking progress is kept in one place (a small context for the flow), so going back keeps earlier choices.
-- **Step 1, Select a service:** cards with name, duration and price. The business's logo and colours if `branding.custom` is on.
-- App shell: mobile-first layout, step indicator ("Step 1 of 5"), back button, loading and error states.
-- Translation set-up (English and Urdu, right-to-left) from the start, so every new string goes through it. Language switcher in the header.
-- Page title and description per business. (WhatsApp link previews need server-rendered tags; the API can serve a tiny HTML page with them for `/b/:slug` if previews matter. Decide in B1.)
+- **Layout:** mobile-first page with a header (business name, logo when `branding.custom` is on, language switcher), the step content, and a footer pinned to the bottom for the main button.
+- **Step header:** "Step 1 of 5", a 5-part progress bar, the step title, and a Back button from step 2 on.
+- **Step 1, Select a service:** one card per service (name, description, duration such as "1 h 30 min", price such as "Rs 1,500", "Free" for 0), selectable like radio buttons; Continue unlocks once a service is chosen. Step 2 shows the chosen service and a placeholder until B2.
+- **States:** loading, "Booking page not found" (404), "Something went wrong" with Try again (network or server error), and "no services to book online yet".
+- **English and Urdu:** all text in `src/i18n/messages.ts`, with a test that every Urdu text exists and keeps the same `{placeholders}`. The language comes from `?lang=ur` in the link, then the customer's earlier choice on that device, then the browser's language, then English. Urdu switches the page to right-to-left (`<html dir="rtl">`) with the Noto Nastaliq Urdu font. Text the business entered (names, descriptions) is wrapped in `<bdi>`, so English names on the Urdu page keep their punctuation in place.
+- **Feature flags:** the page's `features` feed `FeaturesProvider`, ready for the reminder choices in B3.
+- **Page title** per business ("Demo Health & Beauty · Book an appointment").
 
-**Done when:** the demo business's link shows its services on a phone screen, in English and Urdu.
+**Decisions:**
+
+- **No router yet.** There's one route (`/b/:slug`), and the steps are state inside `BookingPage`, which also keeps earlier choices when going back. A router comes with the manage-booking page in B4, which adds a second route.
+- **WhatsApp link previews** (business name and logo in the preview) need tags in server-rendered HTML, which this single-page app doesn't have. Deferred to L1: the API can serve a tiny HTML page with those tags for `/b/:slug`.
+- **Custom colours** wait until the dashboard can set them (D2); the logo is shown already when `branding.custom` is on.
+- **Urdu texts** were written by Claude; have a native speaker review them before launch.
+
+**Tests:** 14 in the booking app: price and duration formatting, language detection, translations complete in both languages, the link's slug, and the service step rendered in English and Urdu. Also checked in a real browser at phone size against the running API: both languages, right-to-left layout, choosing a service, Continue and Back (the choice is kept), the language remembered after a reload, the not-found page, and the error page recovering with Try again.
+
+**Done when:** the demo business's link shows its services on a phone screen, in English and Urdu. ✅
 
 ## B2: Date and time
 

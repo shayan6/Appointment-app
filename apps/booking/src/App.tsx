@@ -1,29 +1,20 @@
+import { BookingPage } from './features/booking-page/BookingPage';
+import { HomePage } from './features/home/HomePage';
+import { detectLanguage, readLanguageHints } from './i18n/detect-language';
+import { I18nProvider } from './i18n/I18nProvider';
+import { slugFromPath } from './lib/booking-link';
+
 /**
  * Customer booking app. Customers arrive at /b/<business-slug> from the
- * WhatsApp message or QR code. The 5 steps (service, date & time, details,
- * summary, confirmation) are built here in phases B1–B3 (docs/PLAN_BOOKING.md).
+ * WhatsApp message or QR code. There's one route for now; a router comes with
+ * the manage-booking page in phase B4.
  */
 export function App() {
-  const slug = window.location.pathname.match(/^\/b\/([^/]+)/)?.[1];
+  const slug = slugFromPath(window.location.pathname);
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md bg-neutral-50 p-6 text-neutral-900">
-      {slug ? (
-        <>
-          <p className="text-sm text-neutral-500">Step 1 of 5</p>
-          <h1 className="mt-1 text-xl font-semibold">Select a service</h1>
-          <p className="mt-4 text-neutral-600">
-            Booking for <strong>{decodeURIComponent(slug)}</strong>. Services load here in phase B1.
-          </p>
-        </>
-      ) : (
-        <>
-          <h1 className="text-xl font-semibold">Appointment booking</h1>
-          <p className="mt-2 text-neutral-600">
-            Open the booking link your business shared with you, for example <code>/b/demo</code>.
-          </p>
-        </>
-      )}
-    </main>
+    <I18nProvider initialLanguage={detectLanguage(readLanguageHints())}>
+      {slug ? <BookingPage slug={slug} /> : <HomePage />}
+    </I18nProvider>
   );
 }

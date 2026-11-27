@@ -162,7 +162,7 @@ Stack: React 19 and Vite in both apps. The **booking app** is styled with Tailwi
 - **Styling, booking app:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
 - **Styling, dashboard:** Ant Design components and theme tokens; no Tailwind. See below.
 - **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
-- **Text:** keep user-facing strings in one place per screen so English/Urdu translation (set up in phase B1) is a swap, not a hunt.
+- **Text (booking app):** every user-facing string goes in `src/i18n/messages.ts`, in English and Urdu, and is shown with `t('key')` from `useI18n()`. Never hard-code text in components. Text the business entered (names, descriptions) is shown as entered, wrapped in `<bdi>` so it keeps its own direction on the other language's page. Use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of `ml-`, `mr-`, `text-left`, so layouts mirror correctly in Urdu.
 
 ### Ant Design (dashboard)
 

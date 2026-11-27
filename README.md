@@ -29,7 +29,7 @@ npm run dev                 # api + booking + dashboard together
 ```
 
 - API health: http://localhost:4000/health
-- Booking app: http://localhost:3000/b/demo
+- Booking app: http://localhost:3000/b/demo (Urdu: http://localhost:3000/b/demo?lang=ur)
 - Dashboard: http://localhost:5173
 
 ## Commands
