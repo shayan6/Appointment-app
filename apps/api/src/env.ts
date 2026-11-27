@@ -11,6 +11,9 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().url(),
   PORT: z.coerce.number().int().default(4000),
+  // '::' listens on IPv6 and IPv4. Browsers try localhost as IPv6 (::1) first, so an IPv4-only
+  // API can be hidden by another program on the same port. Use 0.0.0.0 where IPv6 is off.
+  HOST: z.string().default('::'),
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:3000,http://localhost:5173')
