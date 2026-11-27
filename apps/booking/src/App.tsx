@@ -1,7 +1,7 @@
-import { BookingPage } from './features/booking-page/BookingPage';
-import { HomePage } from './features/home/HomePage';
 import { detectLanguage, readLanguageHints } from './i18n/detect-language';
 import { I18nProvider } from './i18n/I18nProvider';
+import { BookingPage } from './pages/BookingPage';
+import { HomePage } from './pages/HomePage';
 import { slugFromPath } from './utils/booking-link';
 
 /**

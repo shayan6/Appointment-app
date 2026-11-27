@@ -1,12 +1,17 @@
 import {
   CUSTOMER_FACING_FEATURES,
+  REMINDER_CHANNEL_FEATURES,
   type BookingPageResponse,
+  type ConfirmResponse,
+  type HoldResponse,
+  type ReminderChannel,
   type SlotsResponse,
 } from '@appt/shared';
 import type { Knex } from '../../db/knex.js';
 import type { BusinessRow } from '../../db/tables.js';
 import type { FeatureService } from '../features/features.service.js';
 import { localDateOf } from '../../utils/time.js';
+import { HOLD_MINUTES, confirmHold, createHold } from '../bookings/bookings.service.js';
 import { findActiveServices } from '../services/services.repository.js';
 import { getSlots } from '../slots/slots.service.js';
 
@@ -66,5 +71,63 @@ export async function getPublicSlots(
         isAvailable: slot.isAvailable,
       })),
     })),
+  };
+}
+
+/** Reserves a time for HOLD_MINUTES while the customer enters their details. */
+export async function holdTime(
+  db: Knex,
+  business: BusinessRow,
+  input: { serviceId: string; startsAt: string },
+): Promise<HoldResponse> {
+  const hold = await createHold(db, {
+    businessId: business.id,
+    serviceId: input.serviceId,
+    startsAt: new Date(input.startsAt),
+  });
+  return {
+    holdId: hold.holdId,
+    startsAt: hold.startsAt.toISOString(),
+    endsAt: hold.endsAt.toISOString(),
+    expiresAt: hold.expiresAt.toISOString(),
+    expiresInSeconds: HOLD_MINUTES * 60,
+  };
+}
+
+/**
+ * Confirms a hold. Each reminder channel must be switched on for the business;
+ * otherwise 403 FEATURE_DISABLED, whatever the booking app showed.
+ */
+export async function confirmBooking(
+  db: Knex,
+  features: FeatureService,
+  business: BusinessRow,
+  input: {
+    holdId: string;
+    name: string;
+    phone: string;
+    reminderChannels: ReminderChannel[];
+    notes?: string | null;
+  },
+): Promise<ConfirmResponse> {
+  for (const channel of input.reminderChannels) {
+    await features.assertFeatureEnabled(business.id, REMINDER_CHANNEL_FEATURES[channel]);
+  }
+
+  const booking = await confirmHold(db, {
+    businessId: business.id,
+    holdId: input.holdId,
+    customer: { name: input.name, phone: input.phone },
+    reminderChannels: input.reminderChannels,
+    notes: input.notes,
+  });
+
+  return {
+    refCode: booking.refCode,
+    manageToken: booking.manageToken,
+    startsAt: booking.startsAt.toISOString(),
+    endsAt: booking.endsAt.toISOString(),
+    phone: booking.phone,
+    reminderChannels: input.reminderChannels,
   };
 }

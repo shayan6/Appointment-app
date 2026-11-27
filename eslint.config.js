@@ -39,6 +39,7 @@ export default tseslint.config(
       'apps/booking/**/*.{ts,tsx}',
       'apps/dashboard/**/*.{ts,tsx}',
       'packages/shared/src/react/**/*.{ts,tsx}',
+      'packages/shared/test/react/**/*.{ts,tsx}',
     ],
     rules: {
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
@@ -48,7 +49,7 @@ export default tseslint.config(
   // Backend and shared contracts: `type` for data structures
   {
     files: ['apps/api/**/*.ts', 'packages/shared/**/*.ts'],
-    ignores: ['packages/shared/src/react/**'],
+    ignores: ['packages/shared/src/react/**', 'packages/shared/test/react/**'],
     rules: {
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
     },

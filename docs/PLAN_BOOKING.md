@@ -71,7 +71,7 @@ The steps follow the 5-step customer flow in the design: service → date & time
 - **Step 2, Date and time:** a summary of the chosen service, then the next 7 days as a scrollable strip ("Today", "Tomorrow", then weekday and date), each with how many times are free, "Closed", or "No times left". The first day with free times is selected by default.
 - The chosen day's times, grouped into **morning / afternoon / evening** in the business's time zone. Taken times are crossed out and disabled; screen readers hear "10:00 am, taken".
 - **Live:** times reload every 30 seconds and whenever the customer returns to the tab. If the chosen time has been taken in the meantime, it's released, crossed out, Continue is disabled again, and the customer sees "Sorry, that time was just booked by someone else."
-- Continue unlocks once a time is chosen and leads to step 3 (a placeholder showing the summary, until B3). Going back keeps the chosen day and time; choosing a different service clears them, since its length differs.
+- Continue unlocks once a time is chosen and leads to step 3. Going back keeps the chosen day and time; choosing a different service clears them, since its length differs.
 - Times are always shown in the business's time zone; if the customer's device is in another one, a note says so.
 - **Urdu:** day and month names from `Intl`; times and other Latin text inside Urdu sentences are direction-isolated (`<bdi>`, `isolate()`), so "12:45 PM" doesn't turn into "PM 12:45".
 
@@ -79,30 +79,40 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 **Done when:** slots match opening hours, breaks, days off and existing bookings for the demo business, including time-zone edges, and a time taken by someone else can't be continued with. ✅
 
-## B3: Contact details, confirm, confirmation
+## B3: Contact details, confirm, confirmation ✅ done
 
 **API**
 
-| Endpoint                         | Purpose                                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /public/b/:slug/holds`     | Holds the chosen slot for 10 minutes, returns a hold ID and expiry                              |
-| `POST /public/holds/:id/confirm` | Name, phone, reminder channels, notes → confirmed appointment + booking reference + manage link |
+| Endpoint                                     | Purpose                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POST /public/b/:slug/holds`                 | Holds the chosen time for 10 minutes; returns the hold ID, times, `expiresAt` and `expiresInSeconds`             |
+| `DELETE /public/b/:slug/holds/:holdId`       | Lets go of a hold early (customer went back to pick another time), so others can book it at once. Safe to repeat |
+| `POST /public/b/:slug/holds/:holdId/confirm` | Name, phone, reminder channels, optional note → confirmed booking with reference and manage token                |
 
-- The hold uses the double-booking guard: if someone else just took the slot, `409 SLOT_TAKEN`.
-- Phone numbers validated and stored in international format (+92...).
-- Reminder channels accepted only if enabled for the business. A channel that isn't enabled is rejected with `403 FEATURE_DISABLED`, even if the request is sent by hand.
-- The confirm response includes a **manage link** with a secret token (`/b/:slug/booking/:ref?token=...`), so the customer can manage the booking without an account.
-- Rate limits on holds and confirms per IP and per phone number, to stop fake bookings filling the calendar.
-- Customers are matched by phone number within the business, so repeat customers aren't duplicated.
+- The hold uses the double-booking guard: if someone else just took the time, `409 SLOT_TAKEN`; a time that isn't a slot is `409 SLOT_UNAVAILABLE`. Confirming an expired hold is `409 HOLD_EXPIRED`.
+- Holds and confirms go through the business's slug, so one business can't confirm or release another's hold (`404`).
+- Phone numbers are accepted as people type them ("0300 1234567", "+92 300…") and stored as `+923001234567`. The same `normalizePhone` now lives in `packages/shared`, so the app and the API apply the same rule.
+- Each reminder channel must be switched on for the business; otherwise `403 FEATURE_DISABLED`, even for a request sent by hand. The hold stays, so the customer can confirm with another choice.
+- **Rate limits** (`429 RATE_LIMITED` with `Retry-After`): 30 holds per 10 minutes per IP; 10 confirms per 10 minutes per IP; 5 confirms per hour per phone number per business. Kept in memory in the API process, which is enough for one server; with several servers each counts separately.
+- Customers are matched by phone number within the business, so repeat customers aren't duplicated (from C2).
+- CORS now allows `DELETE`, `PUT` and `PATCH` (the plugin's default was only GET, HEAD and POST), found by the browser test.
+- Contracts in `packages/shared/src/booking.ts` (`holdRequest`, `holdResponse`, `confirmRequest`, `confirmResponse`) and `reminders.ts` (`REMINDER_CHANNELS`, the channel → feature mapping, `enabledReminderChannels`).
 
 **Booking app**
 
-- **Step 3, Contact details:** name, phone, optional notes, and reminder channel choices (only the ones the business has: WhatsApp, SMS, call).
-- **Step 4, Confirm:** summary of service, date, time, name, reminder channels and price, with "Pay at the business". A countdown for the hold; if it expires, the customer picks a time again.
-- **Step 5, Confirmation:** booking reference, date and time, when and how the reminder will come, "Add to calendar" (.ics download), and the manage link.
-- If the slot was taken in the meantime: a clear message and a jump back to step 2 with fresh times.
+- **Step 2 → 3:** Continue holds the time ("Reserving…"). If it was just taken, the customer stays on step 2 with the "just booked by someone else" message and fresh times.
+- **Step 3, Contact details:** name, mobile number (left to right on the Urdu page too), reminder choices, optional note (up to 500 characters). Only the channels the business has switched on are shown, the first one ticked; with none on, the choice isn't shown at all. Errors show after the first Continue, focus moves to the first one, and they clear as the customer fixes them.
+- **Step 4, Confirm:** service, date and time, price, name and number, reminders, note, and "Pay at the business: nothing to pay now".
+- **Hold countdown** above the button on steps 3 and 4 ("Time reserved for you: 9:41"), counted from what the API returned rather than the device's clock, amber under 2 minutes. When it runs out, or the API says `HOLD_EXPIRED`, the customer goes back to step 2 with a message; their time stays selected (one tap to reserve it again, if it's still free) and what they typed is kept.
+- **Going back** from step 3 to step 2 releases the hold first, so the time shows as free and stays selected.
+- **Step 5, Confirmation:** the booking reference in large type, the summary, how and where the reminder will come ("by WhatsApp and SMS on 0300 1234567", or a note to remember the time if they chose none), "Add to calendar" (an `.ics` file in UTC, with the reference and the business address) and "Book another appointment" (keeps the name and number).
+- **Manage link:** the confirm response already carries the manage token; the link appears on step 5 in B4, together with the page it opens.
+- A customer who closes the page mid-booking leaves a hold that runs out after 10 minutes on its own.
+- API calls in `services/booking.service.ts` (`holdTime`, `releaseHold`, `confirmBooking`), helpers in `utils/` (`ics.ts`, `formatPhone`, `formatList`, `formatCountdown`).
 
-**Done when:** a full booking works on a phone; two people booking the same time gives one booking and one "just taken" message; a hand-crafted request for a disabled channel is refused.
+**Tests:** 11 new in the API (the three endpoints against real Postgres: hold, taken, off-grid, release, confirm with normalised phone and channels, disabled channel, validation, expired and already-confirmed holds, another business's hold, rate limits, CORS methods) and 17 new in the booking app (steps 3–5 and the hold timer in both languages, only enabled channels offered, contact-details rules, `.ics` building including Urdu line folding, phone and list formatting). Also run in a browser at phone size in English and Urdu: the whole booking, empty-form errors, going back, someone else taking the time first, the hold running out on the device and on the server, the calendar download, and the features CLI switching channels off. The phone-number tests moved to `packages/shared` with the function.
+
+**Done when:** a full booking works on a phone; two people booking the same time gives one booking and one "just taken" message; a hand-crafted request for a disabled channel is refused. ✅
 
 ## B4: Manage a booking
 

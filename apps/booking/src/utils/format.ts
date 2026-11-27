@@ -71,3 +71,21 @@ const POP_DIRECTIONAL_ISOLATE = String.fromCharCode(0x2069);
 export function isolate(text: string): string {
   return `${FIRST_STRONG_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
 }
+
+/** "+923001234567" as "0300 1234567", the way people in Pakistan write it. Other numbers as given. */
+export function formatPhone(e164: string): string {
+  const match = /^\+92(3\d{2})(\d{7})$/.exec(e164);
+  return match ? `0${match[1]} ${match[2]}` : e164;
+}
+
+/** "WhatsApp, SMS and voice call" in the page's language. */
+export function formatList(items: string[], locale: string): string {
+  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items);
+}
+
+/** Seconds left as "9:05". */
+export function formatCountdown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}

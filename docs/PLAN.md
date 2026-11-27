@@ -55,8 +55,11 @@ apps/api/src
                         health, businesses, auth, services, schedule, slots,
                         bookings, features, reminders, messaging
   jobs/                 timer tasks (expire holds, send reminders)
-apps/booking/src        customer app: services/ (API calls), utils/, components/, i18n/, features/<feature>/
-apps/dashboard/src      business app: same layout
+apps/booking/src        customer app: pages/, components/ (one folder per page), hooks/,
+                        services/ (API calls), utils/, i18n/
+apps/dashboard/src      business app: services/, utils/ so far; screens from D1
+apps/*/test, packages/shared/test
+                        tests, outside src/ (the API's split into unit/ and integration/)
 packages/shared/src     zod schemas, inferred types, error codes, feature keys
 docs/                   PLAN.md, CODING_STANDARDS.md, FEATURE_FLAGS.md
 ```
@@ -107,7 +110,8 @@ Insert error `23P01` becomes HTTP 409 `SLOT_TAKEN`. Before creating a hold, the 
 - `GET  /public/b/:slug`: business, services and customer-facing features
 - `GET  /public/b/:slug/slots?serviceId&date`: open times for 7 days
 - `POST /public/b/:slug/holds`: hold a slot for 10 minutes
-- `POST /public/holds/:id/confirm`: contact details + reminder channels, returns reference
+- `DELETE /public/b/:slug/holds/:holdId`: let go of a hold early
+- `POST /public/b/:slug/holds/:holdId/confirm`: contact details + reminder channels, returns reference
 - `GET  /public/bookings/:ref`, `POST .../cancel`, `POST .../reschedule`
 
 **Dashboard (login cookie):**
@@ -190,7 +194,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 | ----- | ----------------------------------------------------------- | ----- |
 | B1 ✅ | Booking page, services, app shell, English/Urdu             | 1     |
 | B2 ✅ | Date and time picker with live free slots                   | 1     |
-| B3    | Contact details, hold, confirm, confirmation with reference | 1.5   |
+| B3 ✅ | Contact details, hold, confirm, confirmation with reference | 1.5   |
 | B4    | Manage booking from a link: view, cancel, reschedule        | 1     |
 | B5    | WhatsApp + SMS confirmations, reminders, replies, webhooks  | 2.5   |
 | B6    | Urdu voice-call reminders (`reminders.voice`)               | 2     |
@@ -206,7 +210,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After              | What works                                                                  |

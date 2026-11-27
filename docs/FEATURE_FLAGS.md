@@ -175,9 +175,9 @@ const isPaymentsEnabled = useFeature(FeatureKeys.payments);
 
 ## Testing
 
-- `feature-rules.test.ts`: every decision rule (default, the business's own setting both ways, missing from the database, keys the code doesn't know).
-- `test/features.test.ts` (real Postgres): everything on by default, switching off / on / back to default with audit rows, changes applying on the next check, no audit row for a no-op, business isolation, failing closed, the `403 FEATURE_DISABLED` route guard, the booking page's feature list, and the startup check.
-- `FeatureGate.test.tsx`: the React helpers, including "off without a provider".
+- `apps/api/test/unit/modules/features/feature-rules.test.ts`: every decision rule (default, the business's own setting both ways, missing from the database, keys the code doesn't know).
+- `apps/api/test/integration/features.test.ts` (real Postgres): everything on by default, switching off / on / back to default with audit rows, changes applying on the next check, no audit row for a no-op, business isolation, failing closed, the `403 FEATURE_DISABLED` route guard, the booking page's feature list, and the startup check.
+- `packages/shared/test/react/FeatureGate.test.tsx`: the React helpers, including "off without a provider".
 
 ## Features
 

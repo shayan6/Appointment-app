@@ -50,6 +50,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.decorateRequest('business', null);
   await app.register(cors, {
     origin: opts.allowLocalhostOrigins ? [...opts.corsOrigins, LOCALHOST_ORIGIN] : opts.corsOrigins,
+    // The plugin allows only GET, HEAD and POST by default; the apps also release holds
+    // (DELETE) and, from the dashboard, edit and cancel (PATCH, PUT).
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   });
 

@@ -25,5 +25,7 @@ export const ErrorCodes = {
   INVALID_STATUS_CHANGE: 'INVALID_STATUS_CHANGE',
   /** The business doesn't have this feature (feature flags). */
   FEATURE_DISABLED: 'FEATURE_DISABLED',
+  /** Too many requests from one address or for one phone number; try again later. */
+  RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL: 'INTERNAL_ERROR',
 } as const;

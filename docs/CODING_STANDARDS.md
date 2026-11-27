@@ -65,7 +65,8 @@ Name things after what they mean in the business, using the same words as the pr
 - Hooks: `useSomething.ts`.
 - Everything else: `kebab-case.ts` (`api-client.ts`, `make-migration.ts`).
 - Backend feature files: `<feature>.<role>.ts` (`appointments.routes.ts`, `appointments.service.ts`).
-- Tests: next to the code, as `<file>.test.ts`, or in `test/` for API route tests.
+- Components of one page (booking app): `components/<page>/<Page><Name>.tsx`, starting with the page's name (`components/booking/BookingDayStrip.tsx` exports `BookingDayStrip`). See [Folder structure](#folder-structure).
+- Tests: in a `test/` folder beside `src/`, never inside `src/`. A test mirrors the path and name of what it tests: `src/utils/format.ts` → `test/utils/format.test.ts`. In the API, `test/unit/` mirrors `src/` and `test/integration/` holds the tests that run against a real Postgres.
 
 ### Exports
 
@@ -181,25 +182,30 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 
 ### Folder structure
 
+The booking app's layout. The dashboard has only `App.tsx` so far; it gets its layout in D1.
+
 ```
 src/
   main.tsx              entry: renders <App />
   App.tsx               routes and app-wide providers
+  pages/                one file per page: BookingPage.tsx, HomePage.tsx
+  components/           components used on more than one page: AppLayout.tsx, Button.tsx, TextField.tsx
+    booking/            components of BookingPage, each named Booking…: BookingDayStrip.tsx, BookingSummary.tsx
+  hooks/                hooks: useBookingPage.ts, useSlots.ts
   services/             every API call, and nothing else
     api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
     <resource>.service.ts one file per API area: booking.service.ts, health.service.ts
-  utils/                small framework-free helpers: format.ts, booking-link.ts
-  hooks/                hooks shared across features: useFeature.ts
-  components/           shared presentational components: Button.tsx, StatusMessage.tsx
+  utils/                small framework-free helpers: format.ts, ics.ts, contact-details.ts
   i18n/                 translations and the language provider (booking app)
-  features/<feature>/   screens and hooks for one feature, kept together
-    ServiceStep.tsx
-    useBookingPage.ts     calls services/, holds loading/error state for the screen
+test/                   mirrors src/: utils/format.test.ts, components/booking/BookingDayStrip.test.tsx
+  render.tsx            renders a component in English or Urdu for a test
+  components/booking/fixtures.ts   test data shared by the booking page's component tests
 ```
 
-- **API calls live in `services/`, never in components or `features/`.** A feature's hook (e.g. `useBookingPage`) calls a function from `services/` and turns it into loading / ready / error state for the screen.
-- **Helpers live in `utils/`**: pure functions with no React and no API calls (formatting, parsing). Each has a test next to it.
-- Start a component or hook inside `features/<feature>/`. Move it to `components/` or `hooks/` only when a second feature needs it.
+- **Pages** (`pages/<Name>Page.tsx`) hold the page's state and connect its components. Keep markup in the components.
+- **A page's components** go in `components/<page>/`: the page's name without "Page", in kebab-case (`BookingPage` → `booking/`, a later `ManageBookingPage` → `manage-booking/`). Each component's file and name start with the page's name (`BookingDayStrip`, `ManageBookingCancelDialog`). A component used by more than one page goes directly in `components/`, without a prefix.
+- **API calls live in `services/`, never in components or pages.** A page's hook (e.g. `useBookingPage`) calls a function from `services/` and turns it into loading / ready / error state for the page.
+- **Helpers live in `utils/`**: pure functions with no React and no API calls (formatting, parsing, validation). Each has a test in `test/utils/`.
 
 ### Data fetching and API calls
 
@@ -226,6 +232,11 @@ apps/api/src/
     <feature>.service.ts      business rules; no HTTP objects (request/reply) in here
     <feature>.repository.ts   Knex queries (add when queries are more than a line or two)
     <feature>.schemas.ts      Zod schemas used only by this feature (shared ones go in @appt/shared)
+
+apps/api/test/
+  unit/                       mirrors src/; no database: utils/time.test.ts, modules/slots/slot-engine.test.ts
+  integration/                routes and services against a real Postgres: public-booking.test.ts
+    helpers.ts                creates test businesses and removes only the ones a file created
 ```
 
 Modules are created as features need them. A module with only `routes.ts` is fine; add the service or repository file when there's logic or queries worth separating.
@@ -316,7 +327,7 @@ Different clients get different features (see [FEATURE_FLAGS.md](./FEATURE_FLAGS
 
 ## 10. Testing
 
-- Test runner: Vitest (`npm test`).
+- Test runner: Vitest (`npm test`). Tests live in each package's `test/` folder, outside `src/` (see [File names](#file-names)).
 - **Test behaviour, not implementation.** For the API, call routes with `app.inject()` and check the status and body.
 - Business rules (slot calculation, reminder timing, feature flag resolution) get thorough unit tests, including edge cases.
 - Tests that need the database run against a real Postgres, not mocks, so constraints like the double-booking guard are actually tested.

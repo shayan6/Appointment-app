@@ -1,3 +1,5 @@
+import type { ReminderChannel } from '@appt/shared';
+
 /**
  * Row types for each table, in camelCase (createDb() maps to snake_case).
  * Registering them on Knex's `Tables` makes `db('businesses')` typed.
@@ -82,7 +84,7 @@ export type CustomerRow = {
 export type AppointmentStatus =
   'held' | 'confirmed' | 'cancelled' | 'completed' | 'no_show' | 'expired';
 
-export type ReminderChannel = 'whatsapp' | 'sms' | 'voice';
+export type { ReminderChannel } from '@appt/shared';
 
 export type AppointmentRow = {
   id: string;

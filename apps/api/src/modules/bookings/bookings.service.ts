@@ -1,8 +1,7 @@
-import { ErrorCodes } from '@appt/shared';
+import { ErrorCodes, normalizePhone } from '@appt/shared';
 import { isPgError, PG_EXCLUSION_VIOLATION, type Knex } from '../../db/knex.js';
 import type { Actor, AppointmentStatus, ReminderChannel } from '../../db/tables.js';
 import { AppError } from '../../utils/errors.js';
-import { normalizePhone } from '../../utils/phone.js';
 import { generateRefCode } from '../../utils/ref-code.js';
 import { addMinutes } from '../../utils/time.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
@@ -84,6 +83,8 @@ export type ConfirmedBooking = {
   manageToken: string;
   startsAt: Date;
   endsAt: Date;
+  /** As stored: +923001234567 */
+  phone: string;
 };
 
 /** Turns a hold into a confirmed appointment with a booking reference. */
@@ -126,7 +127,32 @@ export async function confirmHold(db: Knex, input: ConfirmInput): Promise<Confir
       manageToken,
       startsAt: hold.startsAt,
       endsAt: hold.endsAt,
+      phone,
     };
+  });
+}
+
+/**
+ * Lets go of a hold before it runs out, e.g. when the customer goes back and
+ * picks another time, so others can book it straight away. Safe to call twice.
+ */
+export async function releaseHold(
+  db: Knex,
+  input: { businessId: string; holdId: string },
+): Promise<void> {
+  await db.transaction(async (trx) => {
+    const hold = await findAppointmentForUpdate(trx, input.businessId, input.holdId);
+    if (!hold) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Booking not found');
+    if (hold.status !== 'held') return;
+
+    await updateAppointment(trx, hold.id, { status: 'expired' });
+    await insertAppointmentEvent(trx, {
+      appointmentId: hold.id,
+      businessId: input.businessId,
+      type: 'expired',
+      actor: 'customer',
+      data: { reason: 'released' },
+    });
   });
 }
 

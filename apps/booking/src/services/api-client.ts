@@ -2,7 +2,7 @@ import { apiError } from '@appt/shared';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 
-/** An error response from the API, with its HTTP status and error code (e.g. 404 NOT_FOUND). */
+/** An error response from the API, with its HTTP status and error code (e.g. 409 SLOT_TAKEN). */
 export class ApiRequestError extends Error {
   constructor(
     readonly status: number,
@@ -14,18 +14,35 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** True when `error` is an API error response with this code, e.g. ErrorCodes.SLOT_TAKEN. */
+export function isApiError(error: unknown, code: string): error is ApiRequestError {
+  return error instanceof ApiRequestError && error.code === code;
+}
+
+export interface ApiRequestOptions<T> {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  /** Validates the response body (a Zod schema's `parse`). Omit for responses without a body. */
+  parse?: (data: unknown) => T;
+  signal?: AbortSignal;
+}
+
 /**
- * GETs a path from the API and validates the body with a Zod parser, so
- * components only ever see trusted, typed data.
- * Throws ApiRequestError for error responses; network failures throw as fetch does.
+ * Calls the API and validates the response, so components only ever see trusted,
+ * typed data. Throws ApiRequestError for error responses; network failures throw
+ * as fetch does.
  */
-export async function apiGet<T>(
+export async function apiRequest<T = void>(
   path: string,
-  parse: (data: unknown) => T,
-  signal?: AbortSignal,
+  options: ApiRequestOptions<T> = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, { signal });
-  const body: unknown = await response.json().catch(() => null);
+  const response = await fetch(`${API_URL}${path}`, {
+    method: options.method ?? 'GET',
+    headers: options.body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
+  });
+  const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
 
   if (!response.ok) {
     const error = apiError.safeParse(body);
@@ -35,5 +52,13 @@ export async function apiGet<T>(
       error.success ? error.data.error.message : `Request failed with status ${response.status}`,
     );
   }
-  return parse(body);
+  return options.parse ? options.parse(body) : (undefined as T);
+}
+
+export function apiGet<T>(
+  path: string,
+  parse: (data: unknown) => T,
+  signal?: AbortSignal,
+): Promise<T> {
+  return apiRequest(path, { parse, signal });
 }

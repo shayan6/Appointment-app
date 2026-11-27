@@ -45,7 +45,52 @@ const en = {
   'dateTime.loadError': "We couldn't load the available times.",
   'dateTime.timezoneNote': 'Times are shown in the business’s local time ({timezone}).',
 
-  'details.comingSoon': 'Entering your contact details comes next.',
+  'dateTime.reserving': 'Reserving…',
+  'dateTime.expired':
+    'We held your time for 10 minutes and the time ran out. Press Continue to reserve it again, or choose another time.',
+  'dateTime.holdFailed': "We couldn't reserve that time. Check your connection and try again.",
+
+  'hold.timer': 'Time reserved for you: {time}',
+
+  'details.hint': 'The business uses these only to contact you about this booking.',
+  'details.name': 'Your name',
+  'details.phone': 'Mobile number',
+  'details.phoneHint': 'For example {example}',
+  'details.reminders': 'Remind me the day before by',
+  'details.remindersHint': 'Choose any, or none.',
+  'details.notes': 'Note for the business (optional)',
+  'details.notesHint': 'Anything they should know before your visit.',
+  'details.nameRequired': 'Please enter your name.',
+  'details.phoneInvalid': 'Please enter a valid mobile number, like {example}.',
+  'details.notesTooLong': 'Please keep the note under 500 characters.',
+
+  'channel.whatsapp': 'WhatsApp',
+  'channel.sms': 'SMS',
+  'channel.voice': 'Voice call in Urdu',
+
+  'confirm.hint': 'Check your booking, then confirm.',
+  'confirm.customer': 'Booked for',
+  'confirm.reminders': 'Reminder',
+  'confirm.noReminders': 'No reminder',
+  'confirm.notes': 'Note',
+  'confirm.payTitle': 'Pay at the business',
+  'confirm.payBody': 'Nothing to pay now. You pay at your appointment.',
+  'confirm.submit': 'Confirm booking',
+  'confirm.submitting': 'Confirming…',
+  'confirm.failed': "We couldn't confirm your booking. Check your connection and try again.",
+  'confirm.rateLimited': 'Too many attempts. Please wait a few minutes and try again.',
+  'confirm.channelUnavailable':
+    'One of your reminder choices is no longer offered. Go back and change your reminder.',
+
+  'done.hint': 'See you at {business}.',
+  'done.reference': 'Your reference',
+  'done.referenceHint': 'Quote this if you contact the business.',
+  'done.reminders': 'We’ll remind you the day before by {channels} on {phone}.',
+  'done.noReminders': 'You won’t get a reminder, so please note the time.',
+  'done.addToCalendar': 'Add to calendar',
+  'done.bookAnother': 'Book another appointment',
+  'done.calendarReference': 'Reference: {reference}',
+
   'summary.when': '{date}, {time}',
 
   'notFound.title': 'Booking page not found',
@@ -99,7 +144,54 @@ const ur: Record<MessageKey, string> = {
   'dateTime.loadError': 'دستیاب اوقات لوڈ نہیں ہو سکے۔',
   'dateTime.timezoneNote': 'اوقات کاروبار کے مقامی وقت کے مطابق ہیں ({timezone})۔',
 
-  'details.comingSoon': 'اگلے مرحلے میں آپ اپنی رابطے کی تفصیلات درج کریں گے۔',
+  'dateTime.reserving': 'وقت محفوظ کیا جا رہا ہے…',
+  'dateTime.expired':
+    'ہم نے آپ کا وقت 10 منٹ کے لیے محفوظ رکھا تھا اور یہ مدت ختم ہو گئی۔ دوبارہ محفوظ کرنے کے لیے "آگے بڑھیں" دبائیں، یا کوئی اور وقت منتخب کریں۔',
+  'dateTime.holdFailed':
+    'یہ وقت محفوظ نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+
+  'hold.timer': 'آپ کے لیے وقت محفوظ ہے: {time}',
+
+  'details.hint': 'کاروبار یہ تفصیلات صرف اس بکنگ کے سلسلے میں آپ سے رابطے کے لیے استعمال کرے گا۔',
+  'details.name': 'آپ کا نام',
+  'details.phone': 'موبائل نمبر',
+  'details.phoneHint': 'مثال کے طور پر {example}',
+  'details.reminders': 'ایک دن پہلے یاد دہانی بذریعہ',
+  'details.remindersHint': 'جو چاہیں منتخب کریں، یا کوئی بھی نہیں۔',
+  'details.notes': 'کاروبار کے لیے نوٹ (اختیاری)',
+  'details.notesHint': 'کوئی بات جو انہیں آپ کی آمد سے پہلے معلوم ہونی چاہیے۔',
+  'details.nameRequired': 'براہِ کرم اپنا نام درج کریں۔',
+  'details.phoneInvalid': 'براہِ کرم درست موبائل نمبر درج کریں، جیسے {example}۔',
+  'details.notesTooLong': 'براہِ کرم نوٹ 500 حروف سے کم رکھیں۔',
+
+  'channel.whatsapp': 'واٹس ایپ',
+  'channel.sms': 'ایس ایم ایس',
+  'channel.voice': 'اردو میں وائس کال',
+
+  'confirm.hint': 'اپنی بکنگ چیک کریں، پھر تصدیق کریں۔',
+  'confirm.customer': 'بکنگ برائے',
+  'confirm.reminders': 'یاد دہانی',
+  'confirm.noReminders': 'کوئی یاد دہانی نہیں',
+  'confirm.notes': 'نوٹ',
+  'confirm.payTitle': 'ادائیگی کاروبار پر',
+  'confirm.payBody': 'ابھی کچھ ادا نہیں کرنا۔ آپ اپنی اپائنٹمنٹ پر ادائیگی کریں گے۔',
+  'confirm.submit': 'بکنگ کی تصدیق کریں',
+  'confirm.submitting': 'تصدیق ہو رہی ہے…',
+  'confirm.failed':
+    'آپ کی بکنگ کی تصدیق نہیں ہو سکی۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+  'confirm.rateLimited': 'بہت زیادہ کوششیں۔ براہِ کرم چند منٹ انتظار کریں اور دوبارہ کوشش کریں۔',
+  'confirm.channelUnavailable':
+    'آپ کی منتخب کردہ یاد دہانی اب دستیاب نہیں۔ واپس جا کر یاد دہانی تبدیل کریں۔',
+
+  'done.hint': '{business} میں آپ کا انتظار رہے گا۔',
+  'done.reference': 'آپ کا ریفرنس',
+  'done.referenceHint': 'کاروبار سے رابطہ کرتے وقت یہ ریفرنس بتائیں۔',
+  'done.reminders': 'ہم ایک دن پہلے {phone} پر {channels} کے ذریعے یاد دہانی کرائیں گے۔',
+  'done.noReminders': 'آپ کو یاد دہانی نہیں ملے گی، اس لیے براہِ کرم وقت نوٹ کر لیں۔',
+  'done.addToCalendar': 'کیلنڈر میں شامل کریں',
+  'done.bookAnother': 'ایک اور اپائنٹمنٹ بک کریں',
+  'done.calendarReference': 'ریفرنس: {reference}',
+
   'summary.when': '{date}، {time}',
 
   'notFound.title': 'بکنگ کا صفحہ نہیں ملا',
