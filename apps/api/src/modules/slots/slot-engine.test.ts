@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localTimeToUtc } from '../../lib/time.js';
+import { localTimeToUtc } from '../../utils/time.js';
 import { computeSlots, type SlotEngineInput } from './slot-engine.js';
 
 const TZ = 'Asia/Karachi';
@@ -98,10 +98,17 @@ describe('computeSlots', () => {
     expect(startTimes(slots)).toEqual(['11:30', '13:00', '13:30']);
   });
 
+  it('keeps an open day open even when all its times have passed', () => {
+    const [day] = computeSlots(input({ now: at(MONDAY, '23:00') }));
+    expect(day?.slots).toEqual([]);
+    expect(day?.isClosed).toBe(false);
+  });
+
   it('covers several days, one entry per day', () => {
     const days = computeSlots(input({ days: 3 }));
     expect(days.map((day) => day.date)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02']);
     expect(days.map((day) => day.slots.length)).toEqual([8, 0, 0]);
+    expect(days.map((day) => day.isClosed)).toEqual([false, true, true]);
   });
 
   it('keeps local opening times on the day daylight saving starts', () => {

@@ -9,6 +9,8 @@ const db = createDb(env.DATABASE_URL);
 const app = await buildApp({
   db,
   corsOrigins: env.CORS_ORIGINS,
+  // In development the apps may run on any local port (Vite picks another if one is busy).
+  allowLocalhostOrigins: env.NODE_ENV !== 'production',
   logLevel: env.LOG_LEVEL,
   prettyLogs: env.NODE_ENV === 'development',
 });

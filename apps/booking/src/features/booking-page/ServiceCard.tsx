@@ -1,6 +1,6 @@
 import type { PublicService } from '@appt/shared';
 import { useI18n } from '../../i18n/useI18n';
-import { formatDuration, formatPrice } from '../../lib/format';
+import { formatDuration, formatPrice } from '../../utils/format';
 
 export interface ServiceCardProps {
   service: PublicService;

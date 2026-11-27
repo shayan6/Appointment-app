@@ -1,11 +1,11 @@
 import { ErrorCodes } from '@appt/shared';
 import { isPgError, PG_EXCLUSION_VIOLATION, type Knex } from '../../db/knex.js';
 import type { Actor, AppointmentStatus, ReminderChannel } from '../../db/tables.js';
-import { AppError } from '../../lib/errors.js';
-import { normalizePhone } from '../../lib/phone.js';
-import { generateRefCode } from '../../lib/ref-code.js';
-import { addMinutes } from '../../lib/time.js';
-import { generateToken, hashToken } from '../../lib/tokens.js';
+import { AppError } from '../../utils/errors.js';
+import { normalizePhone } from '../../utils/phone.js';
+import { generateRefCode } from '../../utils/ref-code.js';
+import { addMinutes } from '../../utils/time.js';
+import { generateToken, hashToken } from '../../utils/tokens.js';
 import { upsertCustomer } from '../customers/customers.repository.js';
 import { assertSlotBookable } from '../slots/slots.service.js';
 import {

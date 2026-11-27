@@ -1,7 +1,7 @@
 import { ALL_FEATURE_KEYS, ErrorCodes, isFeatureKey, type FeatureKey } from '@appt/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Knex } from '../../db/knex.js';
-import { AppError } from '../../lib/errors.js';
+import { AppError } from '../../utils/errors.js';
 import { findBusinessById } from '../businesses/businesses.repository.js';
 import { decideFeatures, enabledKeys, type FeatureDecision } from './feature-rules.js';
 import {

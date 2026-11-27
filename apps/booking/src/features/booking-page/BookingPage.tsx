@@ -7,7 +7,8 @@ import { LoadingScreen } from '../../components/LoadingScreen';
 import { StatusMessage } from '../../components/StatusMessage';
 import { useI18n } from '../../i18n/useI18n';
 import type { BookingStep } from './booking-steps';
-import { DateTimeStep } from './DateTimeStep';
+import { DateTimeStep, type ChosenSlot } from './DateTimeStep';
+import { DetailsStep } from './DetailsStep';
 import { ServiceStep } from './ServiceStep';
 import { useBookingPage } from './useBookingPage';
 
@@ -22,9 +23,20 @@ export interface BookingPageProps {
 export function BookingPage({ slug }: BookingPageProps) {
   const { t } = useI18n();
 
+  function handleSelectService(serviceId: string) {
+    // A different service has a different length, so earlier time choices no longer apply.
+    if (serviceId !== selectedServiceId) {
+      setSelectedDate(null);
+      setChosen(null);
+    }
+    setSelectedServiceId(serviceId);
+  }
+
   const { state, retry } = useBookingPage(slug);
   const [step, setStep] = useState<BookingStep>('service');
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<ChosenSlot | null>(null);
 
   const page = state.status === 'ready' ? state.page : null;
   const selectedService = page?.services.find((s) => s.id === selectedServiceId) ?? null;
@@ -69,29 +81,57 @@ export function BookingPage({ slug }: BookingPageProps) {
   const { business, services, features } = state.page;
   const showLogo = features.includes(FeatureKeys.customBranding);
 
+  let content = (
+    <ServiceStep
+      services={services}
+      selectedServiceId={selectedServiceId}
+      onSelect={handleSelectService}
+    />
+  );
+  let footer =
+    services.length > 0 ? (
+      <Button disabled={!selectedService} onClick={() => setStep('dateTime')}>
+        {t('common.continue')}
+      </Button>
+    ) : null;
+
+  if (step === 'dateTime' && selectedService) {
+    content = (
+      <DateTimeStep
+        key={selectedService.id}
+        slug={slug}
+        service={selectedService}
+        timeZone={business.timezone}
+        selectedDate={selectedDate}
+        chosen={chosen}
+        onSelectDate={setSelectedDate}
+        onChoose={setChosen}
+        onBack={() => setStep('service')}
+      />
+    );
+    footer = (
+      <Button disabled={!chosen} onClick={() => setStep('details')}>
+        {t('common.continue')}
+      </Button>
+    );
+  }
+
+  if (step === 'details' && selectedService && chosen) {
+    content = (
+      <DetailsStep
+        service={selectedService}
+        chosen={chosen}
+        timeZone={business.timezone}
+        onBack={() => setStep('dateTime')}
+      />
+    );
+    footer = null;
+  }
+
   return (
     <FeaturesProvider features={features}>
-      <AppLayout
-        title={business.name}
-        logoUrl={showLogo ? business.logoUrl : null}
-        footer={
-          step === 'service' &&
-          services.length > 0 && (
-            <Button disabled={!selectedService} onClick={() => setStep('dateTime')}>
-              {t('common.continue')}
-            </Button>
-          )
-        }
-      >
-        {step === 'dateTime' && selectedService ? (
-          <DateTimeStep service={selectedService} onBack={() => setStep('service')} />
-        ) : (
-          <ServiceStep
-            services={services}
-            selectedServiceId={selectedServiceId}
-            onSelect={setSelectedServiceId}
-          />
-        )}
+      <AppLayout title={business.name} logoUrl={showLogo ? business.logoUrl : null} footer={footer}>
+        {content}
       </AppLayout>
     </FeaturesProvider>
   );

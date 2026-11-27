@@ -4,7 +4,7 @@ import { ZodError } from 'zod';
 import { ErrorCodes, type ApiError } from '@appt/shared';
 import type { Knex } from './db/knex.js';
 import type { BusinessRow } from './db/tables.js';
-import { AppError } from './lib/errors.js';
+import { AppError } from './utils/errors.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
@@ -26,9 +26,14 @@ declare module 'fastify' {
 export type AppOptions = {
   db: Knex;
   corsOrigins: string[];
+  /** Also allow any http://localhost:<port> (and 127.0.0.1) origin. For development only. */
+  allowLocalhostOrigins?: boolean;
   logLevel?: string;
   prettyLogs?: boolean;
 };
+
+/** http(s)://localhost, 127.0.0.1 or [::1], on any port. */
+export const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /** Builds the app without starting it, so tests can call `app.inject()`. */
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
@@ -43,7 +48,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.decorate('db', opts.db);
   app.decorate('features', createFeatureService(opts.db, { log: app.log }));
   app.decorateRequest('business', null);
-  await app.register(cors, { origin: opts.corsOrigins, credentials: true });
+  await app.register(cors, {
+    origin: opts.allowLocalhostOrigins ? [...opts.corsOrigins, LOCALHOST_ORIGIN] : opts.corsOrigins,
+    credentials: true,
+  });
 
   // Every error leaves the API in the same shape: { error: { code, message } }.
   app.setErrorHandler<FastifyError | ZodError | AppError>((err, req, reply) => {

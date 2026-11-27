@@ -8,7 +8,7 @@
  *
  * Every change is written to feature_audit_log and applies on the API's next request.
  */
-import { AppError } from '../lib/errors.js';
+import { AppError } from '../utils/errors.js';
 import { env } from '../env.js';
 import { createDb } from '../db/knex.js';
 import { findBusinessBySlug } from '../modules/businesses/businesses.repository.js';

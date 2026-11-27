@@ -13,8 +13,8 @@
  * Never run it against production.
  */
 import { env } from '../env.js';
-import { hashPassword } from '../lib/passwords.js';
-import { addDays, localDateOf } from '../lib/time.js';
+import { hashPassword } from '../utils/passwords.js';
+import { addDays, localDateOf } from '../utils/time.js';
 import { confirmHold, createHold } from '../modules/bookings/bookings.service.js';
 import { getSlots } from '../modules/slots/slots.service.js';
 import { createDb } from './knex.js';

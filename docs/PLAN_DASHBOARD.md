@@ -41,7 +41,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 | `POST /auth/logout` | Ends the session                                                  |
 | `GET /auth/me`      | Current user, their business, and the business's enabled features |
 
-- Passwords hashed with scrypt (`lib/passwords.ts`, built into Node); sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
+- Passwords hashed with scrypt (`utils/passwords.ts`, built into Node); sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
 - A `requireAuth` hook puts `userId` and `businessId` on the request. Every dashboard route uses it, and takes the business **only** from the session.
 - Rate limit on `/auth/login` (e.g. 5 attempts per minute per IP and email).
 - **Onboarding a client** (no screen yet): `npm run admin -- create-business --name "..." --slug ... --owner-email ...` creates the business and the owner account, and prints a temporary password. All features are on; switch any off with `npm run features -- off <slug> <feature>`.
@@ -52,7 +52,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 - react-router, with a login page and a protected layout built from `Layout`, `Layout.Sider` + `Menu` (side navigation), and a header with the business name and a logout `Dropdown`.
 - **Login page:** `Form` with `Input` (email), `Input.Password` and a submit `Button`; errors from the API shown with `Alert`.
 - `AuthProvider` loads `/auth/me` once; `FeaturesProvider` takes the features from it.
-- `lib/api-client.ts` gains `post`, `put`, `patch`, `delete`, and turns API error responses into a typed error the screens can show.
+- `services/api-client.ts` gains `post`, `put`, `patch`, `delete`, and turns API error responses into a typed error the screens can show; `services/auth.service.ts` holds the login calls.
 - Redirect to login when any request returns 401.
 
 **Done when:** an owner created with the CLI can log in, sees their business name, and is logged out after the session expires. Tests cover wrong password, expired session, and that a session for business A can't read business B.

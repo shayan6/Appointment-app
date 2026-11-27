@@ -81,7 +81,7 @@ Name things after what they mean in the business, using the same words as the pr
   3. Workspace packages (`@appt/shared`)
   4. Relative imports (`./`, `../`)
 - Use `import type` for type-only imports. _(Enforced: `@typescript-eslint/consistent-type-imports`.)_
-- **API** relative imports include the `.js` extension (`./db/knex.js`), as Node's ES modules require. **Frontends and `packages/shared`** use extensionless imports (`./lib/api-client`); Vite resolves them.
+- **API** relative imports include the `.js` extension (`./db/knex.js`), as Node's ES modules require. **Frontends and `packages/shared`** use extensionless imports (`./services/api-client`); Vite resolves them.
 - No deep relative chains like `../../../`. If you need one, the file is probably in the wrong place.
 
 ## 4. TypeScript
@@ -162,7 +162,7 @@ Stack: React 19 and Vite in both apps. The **booking app** is styled with Tailwi
 - **Styling, booking app:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
 - **Styling, dashboard:** Ant Design components and theme tokens; no Tailwind. See below.
 - **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
-- **Text (booking app):** every user-facing string goes in `src/i18n/messages.ts`, in English and Urdu, and is shown with `t('key')` from `useI18n()`. Never hard-code text in components. Text the business entered (names, descriptions) is shown as entered, wrapped in `<bdi>` so it keeps its own direction on the other language's page. Use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of `ml-`, `mr-`, `text-left`, so layouts mirror correctly in Urdu.
+- **Text (booking app):** every user-facing string goes in `src/i18n/messages.ts`, in English and Urdu, and is shown with `t('key')` from `useI18n()`. Never hard-code text in components. Text the business entered (names, descriptions) is shown as entered, wrapped in `<bdi>` so it keeps its own direction on the other language's page. The same goes for times and other Latin text: `<bdi>` around an element's text, or `isolate()` from `utils/format.ts` when the text goes inside a translated sentence. Format dates, times and prices with the helpers in `utils/format.ts` (built on `Intl`), always in the business's time zone. Use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of `ml-`, `mr-`, `text-left`, so layouts mirror correctly in Urdu.
 
 ### Ant Design (dashboard)
 
@@ -185,20 +185,25 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 src/
   main.tsx              entry: renders <App />
   App.tsx               routes and app-wide providers
-  lib/                  framework-free helpers: api-client.ts, format-date.ts
+  services/             every API call, and nothing else
+    api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
+    <resource>.service.ts one file per API area: booking.service.ts, health.service.ts
+  utils/                small framework-free helpers: format.ts, booking-link.ts
   hooks/                hooks shared across features: useFeature.ts
-  components/           shared presentational components: Button.tsx, Spinner.tsx
-  features/<feature>/   everything for one feature, kept together
-    ServicePicker.tsx
-    useServices.ts
-    services-api.ts
+  components/           shared presentational components: Button.tsx, StatusMessage.tsx
+  i18n/                 translations and the language provider (booking app)
+  features/<feature>/   screens and hooks for one feature, kept together
+    ServiceStep.tsx
+    useBookingPage.ts     calls services/, holds loading/error state for the screen
 ```
 
-Start inside `features/<feature>/`. Move something to `components/`, `hooks/` or `lib/` only when a second feature needs it.
+- **API calls live in `services/`, never in components or `features/`.** A feature's hook (e.g. `useBookingPage`) calls a function from `services/` and turns it into loading / ready / error state for the screen.
+- **Helpers live in `utils/`**: pure functions with no React and no API calls (formatting, parsing). Each has a test next to it.
+- Start a component or hook inside `features/<feature>/`. Move it to `components/` or `hooks/` only when a second feature needs it.
 
 ### Data fetching and API calls
 
-- All requests go through the API client in `src/lib/api-client.ts`. Components never call `fetch` directly.
+- All requests go through `src/services/`: endpoint functions in `<resource>.service.ts`, built on the base request in `api-client.ts`. Components and hooks never call `fetch` directly.
 - Validate responses with the Zod schemas from `@appt/shared` at the API-client boundary, so components work with trusted, typed data.
 - Every request shows loading and error states. Show the user a plain message; log technical details to the console.
 - Remember that hiding a button doesn't secure anything. The API decides what's allowed (see [Feature flags](#9-feature-flags)).
@@ -215,7 +220,7 @@ apps/api/src/
   app.ts                      builds the Fastify app: plugins, error handler, modules
   env.ts                      validated environment variables
   db/                         knex.ts, migrations/, migration scripts
-  lib/                        small framework-free helpers: errors.ts, time.ts
+  utils/                      small framework-free helpers: errors.ts, time.ts, phone.ts, passwords.ts
   modules/<feature>/          one folder per feature
     <feature>.routes.ts       HTTP: parse and validate input, call the service, shape the response
     <feature>.service.ts      business rules; no HTTP objects (request/reply) in here
@@ -247,7 +252,7 @@ Modules are created as features need them. A module with only `routes.ts` is fin
 ### Error handling
 
 - All errors leave the API in one shape: `{ "error": { "code": "SLOT_TAKEN", "message": "..." } }`. The central error handler in `app.ts` does this; routes don't build error responses themselves.
-- Throw `AppError` (from `src/lib/errors.ts`) for expected failures, with an HTTP status and a code from `ErrorCodes` in `@appt/shared`:
+- Throw `AppError` (from `src/utils/errors.ts`) for expected failures, with an HTTP status and a code from `ErrorCodes` in `@appt/shared`:
 
   ```ts
   throw new AppError(409, ErrorCodes.SLOT_TAKEN, 'This time was just booked by someone else');

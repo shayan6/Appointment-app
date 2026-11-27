@@ -6,3 +6,4 @@ export * from './health';
 export * from './errors';
 export * from './booking-page';
 export * from './features';
+export * from './slots';

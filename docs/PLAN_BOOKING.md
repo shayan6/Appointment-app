@@ -52,24 +52,32 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 **Done when:** the demo business's link shows its services on a phone screen, in English and Urdu. ✅
 
-## B2: Date and time
+## B2: Date and time ✅ done
 
 **API**
 
-| Endpoint                                          | Purpose                                               |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| `GET /public/b/:slug/slots?serviceId&from&days=7` | Free start times per day, in the business's time zone |
+| Endpoint                                              | Purpose                                                                                                                          |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /public/b/:slug/slots?serviceId=…&from=…&days=7` | Start times per day in the business's time zone, each with `isAvailable`; days marked `isClosed` when there are no opening hours |
 
-- Uses the slot engine from shared core C2: opening hours (breaks are gaps between intervals) − time off − booked and held slots, in 15-minute steps, at least 1 hour ahead. Already built and tested in C2 (`getSlots`).
-- No slots in the past, nor too close to now (minimum notice, e.g. 1 hour; a business setting later).
-- Returns taken times too, marked as taken, so the screen can cross them out as in the design.
+- Uses the slot engine from C2: opening hours (breaks are gaps between intervals) − time off − booked and held slots, in 15-minute steps, at least 1 hour ahead.
+- `from` defaults to today in the business's time zone; `days` is 1–14 (the app asks for 7).
+- Taken times are included with `isAvailable: false`, so the app can cross them out.
+- A service of another business, or one that doesn't exist, is a `404`; a malformed query is a `400`.
+- Contract (`slotsQuery`, `slotsResponse`) in `packages/shared/src/slots.ts`.
 
 **Booking app**
 
-- **Step 2, Date and time:** 7 days ahead as a horizontal day strip, then the times for the chosen day. Taken times crossed out and not selectable; fully booked days marked.
-- Times refresh when the customer returns to the tab, and every ~30 seconds while open, so newly taken slots disappear.
+- **Step 2, Date and time:** a summary of the chosen service, then the next 7 days as a scrollable strip ("Today", "Tomorrow", then weekday and date), each with how many times are free, "Closed", or "No times left". The first day with free times is selected by default.
+- The chosen day's times, grouped into **morning / afternoon / evening** in the business's time zone. Taken times are crossed out and disabled; screen readers hear "10:00 am, taken".
+- **Live:** times reload every 30 seconds and whenever the customer returns to the tab. If the chosen time has been taken in the meantime, it's released, crossed out, Continue is disabled again, and the customer sees "Sorry, that time was just booked by someone else."
+- Continue unlocks once a time is chosen and leads to step 3 (a placeholder showing the summary, until B3). Going back keeps the chosen day and time; choosing a different service clears them, since its length differs.
+- Times are always shown in the business's time zone; if the customer's device is in another one, a note says so.
+- **Urdu:** day and month names from `Intl`; times and other Latin text inside Urdu sentences are direction-isolated (`<bdi>`, `isolate()`), so "12:45 PM" doesn't turn into "PM 12:45".
 
-**Done when:** slots match opening hours, breaks, days off and existing bookings for the demo business, including across midnight and time-zone edges (tested in the slot engine).
+**Tests:** 6 new in the API (the endpoint with real Postgres, and the engine's "open but no times left") and 10 new in the booking app (date/time formatting, morning/afternoon/evening grouping, the day strip and time list in both languages). Also checked in a browser at phone size: taken times crossed out, Continue and Back keeping the choice, the step 3 summary, Urdu, and a time booked by someone else while it was chosen.
+
+**Done when:** slots match opening hours, breaks, days off and existing bookings for the demo business, including time-zone edges, and a time taken by someone else can't be continued with. ✅
 
 ## B3: Contact details, confirm, confirmation
 

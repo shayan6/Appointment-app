@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { healthResponse } from '@appt/shared';
 import type { Knex } from '../src/db/knex.js';
 import { buildApp } from '../src/app.js';
-import { AppError } from '../src/lib/errors.js';
+import { AppError } from '../src/utils/errors.js';
 
 function fakeDb(isUp: boolean): Knex {
   return {
@@ -74,5 +74,33 @@ describe('malformed requests', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('BAD_REQUEST');
+  });
+});
+
+describe('CORS', () => {
+  async function corsHeader(origin: string, allowLocalhostOrigins: boolean) {
+    const app = await buildApp({
+      db: fakeDb(true),
+      corsOrigins: ['https://book.example.com'],
+      allowLocalhostOrigins,
+      logLevel: 'silent',
+    });
+    const res = await app.inject({ url: '/health', headers: { origin } });
+    return res.headers['access-control-allow-origin'];
+  }
+
+  it('allows the configured origins', async () => {
+    expect(await corsHeader('https://book.example.com', false)).toBe('https://book.example.com');
+  });
+
+  it('allows any localhost port in development', async () => {
+    expect(await corsHeader('http://localhost:5174', true)).toBe('http://localhost:5174');
+    expect(await corsHeader('http://127.0.0.1:5173', true)).toBe('http://127.0.0.1:5173');
+  });
+
+  it('does not allow localhost or other sites in production', async () => {
+    expect(await corsHeader('http://localhost:5174', false)).toBe(undefined);
+    expect(await corsHeader('http://localhost.evil.com', true)).toBe(undefined);
+    expect(await corsHeader('https://evil.example.com', true)).toBe(undefined);
   });
 });

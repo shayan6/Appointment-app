@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from '../src/db/knex.js';
-import { addDays, localDateOf, localTimeToUtc, type LocalDate } from '../src/lib/time.js';
+import { addDays, localDateOf, localTimeToUtc, type LocalDate } from '../src/utils/time.js';
 
 export const TEST_TZ = 'Asia/Karachi';
 

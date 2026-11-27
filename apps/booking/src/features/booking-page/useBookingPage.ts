@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BookingPageResponse } from '@appt/shared';
-import { ApiRequestError } from '../../lib/api-client';
-import { getBookingPage } from './booking-page-api';
+import { ApiRequestError } from '../../services/api-client';
+import { getBookingPage } from '../../services/booking.service';
 
 export type BookingPageState =
   | { status: 'loading' }

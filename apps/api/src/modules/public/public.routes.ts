@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ErrorCodes, businessSlug } from '@appt/shared';
-import { AppError } from '../../lib/errors.js';
+import { ErrorCodes, businessSlug, slotsQuery } from '@appt/shared';
+import { AppError } from '../../utils/errors.js';
 import { findBusinessBySlug } from '../businesses/businesses.repository.js';
-import { getBookingPage } from './public.service.js';
+import { getBookingPage, getPublicSlots } from './public.service.js';
 
 const slugParams = z.object({ slug: z.string() });
 
@@ -11,6 +11,11 @@ const slugParams = z.object({ slug: z.string() });
 export async function publicRoutes(app: FastifyInstance) {
   app.get('/public/b/:slug', { preHandler: resolveBusinessFromSlug }, async (request) => {
     return getBookingPage(app.db, app.features, requireBusiness(request));
+  });
+
+  app.get('/public/b/:slug/slots', { preHandler: resolveBusinessFromSlug }, async (request) => {
+    const query = slotsQuery.parse(request.query);
+    return getPublicSlots(app.db, requireBusiness(request), query);
   });
 }
 

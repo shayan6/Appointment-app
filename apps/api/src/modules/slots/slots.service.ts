@@ -1,14 +1,14 @@
 import { ErrorCodes } from '@appt/shared';
 import type { Knex } from '../../db/knex.js';
 import type { BusinessRow, ServiceRow } from '../../db/tables.js';
-import { AppError } from '../../lib/errors.js';
+import { AppError } from '../../utils/errors.js';
 import {
   addDays,
   localDateOf,
   localTimeToUtc,
   parseTimeOfDay,
   type LocalDate,
-} from '../../lib/time.js';
+} from '../../utils/time.js';
 import { findBusinessById } from '../businesses/businesses.repository.js';
 import { findService } from '../services/services.repository.js';
 import { computeSlots, type DaySlots, type Slot } from './slot-engine.js';

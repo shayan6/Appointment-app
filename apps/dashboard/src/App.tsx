@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { HealthResponse } from '@appt/shared';
-import { getHealth } from './lib/api-client';
+import { getHealth } from './services/health.service';
 
 export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);

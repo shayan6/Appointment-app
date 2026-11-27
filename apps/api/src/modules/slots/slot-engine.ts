@@ -1,4 +1,10 @@
-import { addDays, addMinutes, isoWeekday, localTimeToUtc, type LocalDate } from '../../lib/time.js';
+import {
+  addDays,
+  addMinutes,
+  isoWeekday,
+  localTimeToUtc,
+  type LocalDate,
+} from '../../utils/time.js';
 
 /**
  * Works out the bookable start times for a service over a range of days.
@@ -39,7 +45,8 @@ export type SlotEngineInput = {
 
 export type Slot = { startsAt: Date; endsAt: Date; isAvailable: boolean };
 
-export type DaySlots = { date: LocalDate; slots: Slot[] };
+/** `isClosed`: no opening hours that day. An open day can still have no slots (all past). */
+export type DaySlots = { date: LocalDate; isClosed: boolean; slots: Slot[] };
 
 export function computeSlots(input: SlotEngineInput): DaySlots[] {
   const earliestStart = addMinutes(input.now, input.minNoticeMinutes);
@@ -64,7 +71,7 @@ export function computeSlots(input: SlotEngineInput): DaySlots[] {
         slots.push({ ...slot, isAvailable: !input.busy.some((busy) => overlaps(slot, busy)) });
       }
     }
-    result.push({ date, slots });
+    result.push({ date, isClosed: intervals.length === 0, slots });
   }
 
   return result;

@@ -50,12 +50,12 @@ apps/api/src
   app.ts                Fastify setup, error handler, modules
   env.ts                env validation
   db/                   knex.ts, migrations/, migration scripts
-  lib/                  errors.ts, time helpers
+  utils/                errors, time zones, phone numbers, passwords, tokens, ref codes
   modules/<feature>/    routes, service, repository, schemas per feature:
                         health, businesses, auth, services, schedule, slots,
                         bookings, features, reminders, messaging
   jobs/                 timer tasks (expire holds, send reminders)
-apps/booking/src        customer app: lib/, hooks/, components/, features/<feature>/
+apps/booking/src        customer app: services/ (API calls), utils/, components/, i18n/, features/<feature>/
 apps/dashboard/src      business app: same layout
 packages/shared/src     zod schemas, inferred types, error codes, feature keys
 docs/                   PLAN.md, CODING_STANDARDS.md, FEATURE_FLAGS.md
@@ -154,7 +154,7 @@ Each track owns its API endpoints. Both tracks use the same booking service and 
 - **Slot engine** (`modules/slots/`): opening hours (breaks are gaps between intervals) − time off − bookings and live holds, 15-minute steps, at least 1 hour's notice, correct across time zones and daylight saving. Booked times are returned as unavailable so the booking app can cross them out.
 - **Booking service** (`modules/bookings/`): `createHold` (10 minutes), `confirmHold` (customer by phone, reference code, manage-link token stored as a hash), `changeAppointmentStatus` / `cancelAppointment` (allowed transitions only; completed and no-show only once the appointment has started), `rescheduleAppointment`. Every change is recorded in `appointment_events`.
 - **Expire-holds timer** (`jobs/`): runs every minute inside the API.
-- **Helpers** (`lib/`): time zones (built on `Intl`), reference codes, password hashing (scrypt), tokens, phone numbers (Pakistani formats → `+92…`).
+- **Helpers** (`utils/`): time zones (built on `Intl`), reference codes, password hashing (scrypt), tokens, phone numbers (Pakistani formats → `+92…`).
 - **Demo seed** (`npm run db:seed`): the `demo` business with services, opening hours with a lunch break, an owner login (`owner@demo.test` / `demo-password`) and three bookings.
 - Also done early, for B1: `GET /public/b/:slug` (business + active services).
 - **Tests:** 55 passing, including the done-criterion: of 5 simultaneous holds on one slot, exactly 1 succeeds and 4 get `SLOT_TAKEN`. Plus overlapping times, double confirmation, expired holds, status rules, rescheduling, tenant isolation, and daylight-saving edge cases.
@@ -189,7 +189,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 | Phase | Scope                                                       | Weeks |
 | ----- | ----------------------------------------------------------- | ----- |
 | B1 ✅ | Booking page, services, app shell, English/Urdu             | 1     |
-| B2    | Date and time picker with live free slots                   | 1     |
+| B2 ✅ | Date and time picker with live free slots                   | 1     |
 | B3    | Contact details, hold, confirm, confirmation with reference | 1.5   |
 | B4    | Manage booking from a link: view, cancel, reschedule        | 1     |
 | B5    | WhatsApp + SMS confirmations, reminders, replies, webhooks  | 2.5   |
@@ -206,7 +206,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After              | What works                                                                  |
