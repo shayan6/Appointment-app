@@ -6,7 +6,10 @@ export const businessSlug = z
   .string()
   .min(1)
   .max(63)
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    'Use lowercase letters, digits and single hyphens, e.g. city-clinic',
+  );
 
 export const money = z.object({
   /** Minor units (paisa): 150000 = Rs 1,500. */

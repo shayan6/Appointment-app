@@ -1,6 +1,7 @@
 import { env } from './env.js';
 import { createDb } from './db/knex.js';
 import { buildApp } from './app.js';
+import { deleteExpiredSessionsTask } from './jobs/delete-expired-sessions.js';
 import { expireHoldsTask } from './jobs/expire-holds.js';
 import { startScheduler } from './jobs/scheduler.js';
 import { warnAboutMissingFeatures } from './modules/features/features.service.js';
@@ -13,6 +14,7 @@ const app = await buildApp({
   allowLocalhostOrigins: env.NODE_ENV !== 'production',
   logLevel: env.LOG_LEVEL,
   prettyLogs: env.NODE_ENV === 'development',
+  secureCookies: env.NODE_ENV === 'production',
 });
 
 await app.listen({ port: env.PORT, host: '0.0.0.0' });
@@ -20,7 +22,7 @@ await app.listen({ port: env.PORT, host: '0.0.0.0' });
 warnAboutMissingFeatures(db, app.log).catch((err) =>
   app.log.error({ err }, 'could not check feature flags at startup'),
 );
-const stopScheduler = startScheduler(app, [expireHoldsTask]);
+const stopScheduler = startScheduler(app, [expireHoldsTask, deleteExpiredSessionsTask]);
 
 // Stop timers, finish in-flight requests and close the DB pool on Ctrl+C / container stop.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

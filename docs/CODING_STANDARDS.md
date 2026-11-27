@@ -65,7 +65,7 @@ Name things after what they mean in the business, using the same words as the pr
 - Hooks: `useSomething.ts`.
 - Everything else: `kebab-case.ts` (`api-client.ts`, `make-migration.ts`).
 - Backend feature files: `<feature>.<role>.ts` (`appointments.routes.ts`, `appointments.service.ts`).
-- Components of one page (booking app): `components/<page>/<Page><Name>.tsx`, starting with the page's name (`components/booking/BookingDayStrip.tsx` exports `BookingDayStrip`). See [Folder structure](#folder-structure).
+- Components of one page: `components/<page>/<Page><Name>.tsx`, starting with the page's name (`components/booking/BookingDayStrip.tsx` exports `BookingDayStrip`). See [Folder structure](#folder-structure).
 - Tests: in a `test/` folder beside `src/`, never inside `src/`. A test mirrors the path and name of what it tests: `src/utils/format.ts` → `test/utils/format.test.ts`. In the API, `test/unit/` mirrors `src/` and `test/integration/` holds the tests that run against a real Postgres.
 
 ### Exports
@@ -182,7 +182,7 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 
 ### Folder structure
 
-The booking app's layout. The dashboard has only `App.tsx` so far; it gets its layout in D1.
+Both apps use this layout. The examples are from the booking app; the dashboard's pages (`LoginPage`, `SchedulePage`, …) get their own folders the same way (`components/schedule/ScheduleDayTable.tsx`).
 
 ```
 src/
@@ -196,7 +196,9 @@ src/
     api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
     <resource>.service.ts one file per API area: booking.service.ts, health.service.ts
   utils/                small framework-free helpers: format.ts, ics.ts, contact-details.ts
-  i18n/                 translations and the language provider (booking app)
+  i18n/                 translations and the language provider (booking app only)
+  auth/                 who is logged in: AuthProvider, useAuth (dashboard only)
+  theme.ts              Ant Design theme tokens (dashboard only)
 test/                   mirrors src/: utils/format.test.ts, components/booking/BookingDayStrip.test.tsx
   render.tsx            renders a component in English or Urdu for a test
   components/booking/fixtures.ts   test data shared by the booking page's component tests

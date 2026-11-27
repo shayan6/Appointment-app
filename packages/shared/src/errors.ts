@@ -27,5 +27,11 @@ export const ErrorCodes = {
   FEATURE_DISABLED: 'FEATURE_DISABLED',
   /** Too many requests from one address or for one phone number; try again later. */
   RATE_LIMITED: 'RATE_LIMITED',
+  /** Wrong email or password at login. Deliberately doesn't say which. */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** No session, or it expired: log in again. */
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  /** Something with that name already exists, e.g. a business slug or an email. */
+  CONFLICT: 'CONFLICT',
   INTERNAL: 'INTERNAL_ERROR',
 } as const;

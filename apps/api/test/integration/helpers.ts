@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from '../../src/db/knex.js';
+import { hashPassword } from '../../src/utils/passwords.js';
 import { addDays, localDateOf, localTimeToUtc, type LocalDate } from '../../src/utils/time.js';
 
 export const TEST_TZ = 'Asia/Karachi';
@@ -59,6 +60,32 @@ export async function createTestBusiness(db: Knex): Promise<TestBusiness> {
       return localTimeToUtc(date, (hours ?? 0) * 60 + (minutes ?? 0), TEST_TZ);
     },
   };
+}
+
+/** Records a business created another way (e.g. through the onboarding service) for cleanup. */
+export function trackTestBusiness(businessId: string): void {
+  createdBusinessIds.push(businessId);
+}
+
+export const TEST_PASSWORD = 'correct horse battery';
+
+/** An owner account for a test business. Its email is unique to this business. */
+export async function createTestOwner(
+  db: Knex,
+  business: TestBusiness,
+): Promise<{ userId: string; email: string; password: string }> {
+  const email = `owner@${business.slug}.test`;
+  const [user] = await db('users')
+    .insert({
+      businessId: business.businessId,
+      email,
+      name: 'Test Owner',
+      passwordHash: await hashPassword(TEST_PASSWORD),
+      role: 'owner',
+    })
+    .returning('id');
+  if (!user) throw new Error('test setup failed');
+  return { userId: user.id, email, password: TEST_PASSWORD };
 }
 
 /**

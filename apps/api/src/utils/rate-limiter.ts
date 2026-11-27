@@ -1,3 +1,6 @@
+import { ErrorCodes } from '@appt/shared';
+import { AppError } from './errors.js';
+
 /**
  * A fixed-window rate limiter kept in memory: at most `limit` hits per key per window.
  * Enough for one API process (this app's size). With several API servers each keeps
@@ -42,4 +45,20 @@ export function createRateLimiter(options: {
   }
 
   return { hit };
+}
+
+/**
+ * Counts a hit and, over the limit, answers 429 RATE_LIMITED with a Retry-After header.
+ * Takes anything with `header()`, such as Fastify's reply.
+ */
+export function enforceRateLimit(
+  limiter: RateLimiter,
+  key: string,
+  reply: { header: (name: string, value: string) => unknown },
+): void {
+  const { allowed, retryAfterSeconds } = limiter.hit(key);
+  if (!allowed) {
+    reply.header('retry-after', String(retryAfterSeconds));
+    throw new AppError(429, ErrorCodes.RATE_LIMITED, 'Too many attempts. Please try again later.');
+  }
 }

@@ -1,1 +1,4 @@
-@import 'tailwindcss';
+/* Ant Design styles its own components; the page itself only needs the margin removed. */
+body {
+  margin: 0;
+}

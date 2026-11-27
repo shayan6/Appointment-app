@@ -10,3 +10,4 @@ export * from './slots';
 export * from './phone';
 export * from './reminders';
 export * from './booking';
+export * from './auth';

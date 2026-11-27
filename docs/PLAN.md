@@ -26,21 +26,21 @@ WhatsApp / SMS / voice providers ──webhooks──► API
 
 ## Tech stack
 
-| Layer           | Choice                                                                                                           |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Repo            | npm workspaces (`apps/*`, `packages/*`), `concurrently` for `npm run dev`                                        |
-| API             | Node.js 22 + Fastify 5 + TypeScript                                                                              |
-| Database        | Postgres 17 + Knex 3 (migrations in TypeScript)                                                                  |
-| Validation      | Zod; shared schemas in `packages/shared`                                                                         |
-| Booking app     | Vite + React + Tailwind CSS 4, English/Urdu (right-to-left); react-router added in B4                            |
-| Dashboard       | Vite + React + **Ant Design 6** (`antd`, `@ant-design/icons`), react-router and TanStack Query (added in D1)     |
-| Owner login     | Email + password (scrypt, built into Node), httpOnly session cookie; sessions table in Postgres                  |
-| Feature flags   | On/off per business in the database (all on by default) + one feature service in the API, read on every check    |
-| Background work | A `setInterval` timer inside the API, using `FOR UPDATE SKIP LOCKED` so a second API instance would also be safe |
-| Messaging       | WhatsApp Cloud API, an SMS provider, a voice provider; each one a small module with the same `send()` shape      |
-| Code quality    | Prettier, ESLint (enforces the coding standards), TypeScript strict, CI on every push                            |
-| Testing         | Vitest                                                                                                           |
-| Hosting         | One small VM: Docker Compose (Postgres + API), the two apps served as static files by nginx/Caddy                |
+| Layer           | Choice                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Repo            | npm workspaces (`apps/*`, `packages/*`), `concurrently` for `npm run dev`                                                                        |
+| API             | Node.js 22 + Fastify 5 + TypeScript                                                                                                              |
+| Database        | Postgres 17 + Knex 3 (migrations in TypeScript)                                                                                                  |
+| Validation      | Zod; shared schemas in `packages/shared`                                                                                                         |
+| Booking app     | Vite + React + Tailwind CSS 4, English/Urdu (right-to-left); react-router added in B4                                                            |
+| Dashboard       | Vite + React + **Ant Design 6** (`antd`, `@ant-design/icons`), react-router (D1); TanStack Query only if a later screen needs cached server data |
+| Owner login     | Email + password (scrypt, built into Node), httpOnly session cookie; sessions table in Postgres                                                  |
+| Feature flags   | On/off per business in the database (all on by default) + one feature service in the API, read on every check                                    |
+| Background work | A `setInterval` timer inside the API, using `FOR UPDATE SKIP LOCKED` so a second API instance would also be safe                                 |
+| Messaging       | WhatsApp Cloud API, an SMS provider, a voice provider; each one a small module with the same `send()` shape                                      |
+| Code quality    | Prettier, ESLint (enforces the coding standards), TypeScript strict, CI on every push                                                            |
+| Testing         | Vitest                                                                                                                                           |
+| Hosting         | One small VM: Docker Compose (Postgres + API), the two apps served as static files by nginx/Caddy                                                |
 
 ## Repo layout
 
@@ -57,7 +57,7 @@ apps/api/src
   jobs/                 timer tasks (expire holds, send reminders)
 apps/booking/src        customer app: pages/, components/ (one folder per page), hooks/,
                         services/ (API calls), utils/, i18n/
-apps/dashboard/src      business app: services/, utils/ so far; screens from D1
+apps/dashboard/src      business app: same layout as the booking app (pages/, components/<page>/), from D1
 apps/*/test, packages/shared/test
                         tests, outside src/ (the API's split into unit/ and integration/)
 packages/shared/src     zod schemas, inferred types, error codes, feature keys
@@ -182,7 +182,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 
 | Phase | Scope                                                                       | Weeks |
 | ----- | --------------------------------------------------------------------------- | ----- |
-| D1    | Ant Design setup, login, sessions, dashboard shell, client onboarding CLI   | 1     |
+| D1 ✅ | Ant Design setup, login, sessions, dashboard shell, client onboarding CLI   | 1     |
 | D2    | Business profile, services, opening hours, days off, booking link + QR      | 1.5   |
 | D3    | Daily schedule, appointment actions, reschedule, manual bookings, customers | 1.5   |
 | D4    | Reminder settings, previews, tomorrow's reminder status                     | 1     |
@@ -210,7 +210,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After              | What works                                                                  |

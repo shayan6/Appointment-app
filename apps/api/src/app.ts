@@ -5,6 +5,8 @@ import { ErrorCodes, type ApiError } from '@appt/shared';
 import type { Knex } from './db/knex.js';
 import type { BusinessRow } from './db/tables.js';
 import { AppError } from './utils/errors.js';
+import type { AuthContext } from './modules/auth/auth.service.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
@@ -15,11 +17,15 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Knex;
     features: FeatureService;
+    /** Session cookies only over HTTPS (production). */
+    secureCookies: boolean;
   }
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface FastifyRequest {
     /** The business (tenant) this request is for, once a route has resolved it. */
     business: BusinessRow | null;
+    /** The logged-in dashboard user, set by requireAuth. */
+    auth: AuthContext | null;
   }
 }
 
@@ -30,6 +36,8 @@ export type AppOptions = {
   allowLocalhostOrigins?: boolean;
   logLevel?: string;
   prettyLogs?: boolean;
+  /** Mark the session cookie Secure (HTTPS only). On in production. */
+  secureCookies?: boolean;
 };
 
 /** http(s)://localhost, 127.0.0.1 or [::1], on any port. */
@@ -47,7 +55,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   app.decorate('db', opts.db);
   app.decorate('features', createFeatureService(opts.db, { log: app.log }));
+  app.decorate('secureCookies', opts.secureCookies ?? false);
   app.decorateRequest('business', null);
+  app.decorateRequest('auth', null);
   await app.register(cors, {
     origin: opts.allowLocalhostOrigins ? [...opts.corsOrigins, LOCALHOST_ORIGIN] : opts.corsOrigins,
     // The plugin allows only GET, HEAD and POST by default; the apps also release holds
@@ -89,5 +99,6 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(healthRoutes);
   await app.register(publicRoutes);
+  await app.register(authRoutes);
   return app;
 }

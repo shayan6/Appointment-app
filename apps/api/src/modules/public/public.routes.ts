@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   ErrorCodes,
@@ -9,7 +9,7 @@ import {
   slotsQuery,
 } from '@appt/shared';
 import { AppError } from '../../utils/errors.js';
-import { createRateLimiter, type RateLimiter } from '../../utils/rate-limiter.js';
+import { createRateLimiter, enforceRateLimit } from '../../utils/rate-limiter.js';
 import { releaseHold } from '../bookings/bookings.service.js';
 import { findBusinessBySlug } from '../businesses/businesses.repository.js';
 import { confirmBooking, getBookingPage, getPublicSlots, holdTime } from './public.service.js';
@@ -43,7 +43,7 @@ export async function publicRoutes(app: FastifyInstance) {
     '/public/b/:slug/holds',
     { preHandler: resolveBusinessFromSlug },
     async (request, reply) => {
-      enforceLimit(holdsPerIp, `ip:${request.ip}`, reply);
+      enforceRateLimit(holdsPerIp, `ip:${request.ip}`, reply);
       const body = holdRequest.parse(request.body);
       const hold = await holdTime(app.db, requireBusiness(request), body);
       return reply.status(201).send(hold);
@@ -65,10 +65,10 @@ export async function publicRoutes(app: FastifyInstance) {
     { preHandler: resolveBusinessFromSlug },
     async (request, reply) => {
       const business = requireBusiness(request);
-      enforceLimit(confirmsPerIp, `ip:${request.ip}`, reply);
+      enforceRateLimit(confirmsPerIp, `ip:${request.ip}`, reply);
       const holdId = parseHoldId(request.params);
       const body = confirmRequest.parse(request.body);
-      enforceLimit(confirmsPerPhone, `${business.id}:${normalizePhone(body.phone)}`, reply);
+      enforceRateLimit(confirmsPerPhone, `${business.id}:${normalizePhone(body.phone)}`, reply);
 
       return confirmBooking(app.db, app.features, business, { holdId, ...body });
     },
@@ -102,12 +102,4 @@ function parseHoldId(params: unknown): string {
   const result = z.string().uuid().safeParse(holdParams.parse(params).holdId);
   if (!result.success) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Booking not found');
   return result.data;
-}
-
-function enforceLimit(limiter: RateLimiter, key: string, reply: FastifyReply): void {
-  const { allowed, retryAfterSeconds } = limiter.hit(key);
-  if (!allowed) {
-    reply.header('retry-after', String(retryAfterSeconds));
-    throw new AppError(429, ErrorCodes.RATE_LIMITED, 'Too many attempts. Please try again later.');
-  }
 }

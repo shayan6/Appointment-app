@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hashPassword, verifyPassword } from '../../../src/utils/passwords.js';
+import {
+  generateTemporaryPassword,
+  hashPassword,
+  verifyPassword,
+} from '../../../src/utils/passwords.js';
 
 describe('passwords', () => {
   it('verifies the right password and rejects a wrong one', async () => {
@@ -14,5 +18,15 @@ describe('passwords', () => {
 
   it('rejects malformed stored hashes instead of throwing', async () => {
     expect(await verifyPassword('x', 'not-a-hash')).toBe(false);
+  });
+});
+
+describe('generateTemporaryPassword', () => {
+  it('is three groups of four easy-to-read characters, different each time', () => {
+    const passwords = new Set(Array.from({ length: 50 }, () => generateTemporaryPassword()));
+    expect(passwords.size).toBe(50);
+    for (const password of passwords) {
+      expect(password).toMatch(/^[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}$/);
+    }
   });
 });

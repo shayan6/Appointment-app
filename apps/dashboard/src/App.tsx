@@ -1,31 +1,46 @@
-import { useEffect, useState } from 'react';
-import type { HealthResponse } from '@appt/shared';
-import { getHealth } from './services/health.service';
+import { App as AntApp, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { AuthProvider } from './auth/AuthProvider';
+import { useAuth } from './auth/useAuth';
+import { AppShell } from './components/AppShell';
+import { RequireAuth } from './components/RequireAuth';
+import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { theme } from './theme';
+
+/** The logged-in frame, wired to the session. RequireAuth makes sure there is one. */
+function LoggedInShell() {
+  const { state, logOut } = useAuth();
+  if (state.status !== 'logged-in') return null;
+  return <AppShell me={state.me} onLogOut={() => void logOut()} />;
+}
+
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <LoggedInShell />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+]);
 
 export function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getHealth().then(setHealth, (e: unknown) => setError(String(e)));
-  }, []);
-
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-semibold">Business dashboard</h1>
-      <p className="mt-1 text-neutral-500">Login and setup screens arrive in phases D1–D2.</p>
-
-      <section className="mt-6 rounded-lg border border-neutral-200 p-4">
-        <h2 className="font-medium">API status</h2>
-        {error && <p className="mt-2 text-red-600">Can't reach the API: {error}</p>}
-        {!error && !health && <p className="mt-2 text-neutral-500">Checking…</p>}
-        {health && (
-          <ul className="mt-2 space-y-1 text-sm">
-            <li>Overall: {health.status}</li>
-            <li>Database: {health.database}</li>
-          </ul>
-        )}
-      </section>
-    </main>
+    <ConfigProvider theme={theme} locale={enUS}>
+      <AntApp>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </AntApp>
+    </ConfigProvider>
   );
 }

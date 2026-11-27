@@ -31,31 +31,42 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 ---
 
-## D1: Login and dashboard shell
+## D1: Login and dashboard shell ✅ done
 
 **API** (`modules/auth/`)
 
-| Endpoint            | Purpose                                                           |
-| ------------------- | ----------------------------------------------------------------- |
-| `POST /auth/login`  | Email + password → sets an httpOnly session cookie                |
-| `POST /auth/logout` | Ends the session                                                  |
-| `GET /auth/me`      | Current user, their business, and the business's enabled features |
+| Endpoint            | Purpose                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /auth/login`  | Email + password → sets an httpOnly session cookie; returns the same body as `/auth/me`       |
+| `POST /auth/logout` | Ends the session and clears the cookie (fine without a session too)                           |
+| `GET /auth/me`      | Current user, their business (null for a platform admin), and the business's enabled features |
 
-- Passwords hashed with scrypt (`utils/passwords.ts`, built into Node); sessions stored in the `sessions` table with an expiry; the cookie is `httpOnly`, `secure` in production and `sameSite=lax`.
-- A `requireAuth` hook puts `userId` and `businessId` on the request. Every dashboard route uses it, and takes the business **only** from the session.
-- Rate limit on `/auth/login` (e.g. 5 attempts per minute per IP and email).
-- **Onboarding a client** (no screen yet): `npm run admin -- create-business --name "..." --slug ... --owner-email ...` creates the business and the owner account, and prints a temporary password. All features are on; switch any off with `npm run features -- off <slug> <feature>`.
+- Passwords hashed with scrypt (`utils/passwords.ts`, built into Node). Sessions are stored in the `sessions` table as a hash of the token, never the token itself.
+- The cookie `appt_session` is `HttpOnly` and `SameSite=Lax`, and `Secure` in production. It's set and read by `utils/cookies.ts` (about 30 lines), so no cookie plugin is needed.
+- **Sessions last 14 days from the last use** (sliding): a request extends the session, writing to the database at most once an hour, and refreshes the cookie when it does. Expired sessions are refused, and an hourly task deletes them.
+- `requireAuth` (`modules/auth/auth.guard.ts`) puts `userId`, `businessId` and `role` on `request.auth`, or answers `401 UNAUTHORIZED`. Every dashboard route uses it, and takes the business **only** from the session.
+- A wrong password and an unknown email give the same `401 INVALID_CREDENTIALS` "Wrong email or password", and take the same time (an unknown email still checks a password).
+- **Rate limits** on `/auth/login`: 5 attempts a minute per email and 20 per IP address (`429 RATE_LIMITED`).
+- **Deployment note:** browsers send the `SameSite=Lax` cookie only when the dashboard and the API are on the same site, e.g. `app.example.pk` and `api.example.pk`. Both run on `localhost` in development.
+- **Onboarding a client** (no screen until D5):
+  - `npm run admin -- create-business --name "City Clinic" --slug city-clinic --owner-email owner@cityclinic.pk --owner-name "Dr. Sana" [--timezone Asia/Karachi]` creates the business and the owner's account in one transaction and prints a temporary password, such as `k7pm-4qxa-9tbe`. A taken slug or email is refused without creating anything.
+  - `npm run admin -- reset-password --email owner@cityclinic.pk` gives a new temporary password and logs the user out everywhere.
+  - All features start on; switch any off with `npm run features -- off <slug> <feature>`.
+- **Tests:** 20 new: login, the cookie's flags, wrong password and unknown email, validation, rate limits, `/auth/me` with and without a valid session, each owner seeing only their own business and features, expiry, sliding renewal, logout, onboarding and password reset, the cookie helpers and temporary passwords.
 
-**Dashboard**
+**Dashboard** ✅ done
 
-- Install Ant Design and set up `ConfigProvider` (theme tokens, locale) and antd's `App`, as described above; remove Tailwind from the dashboard.
-- react-router, with a login page and a protected layout built from `Layout`, `Layout.Sider` + `Menu` (side navigation), and a header with the business name and a logout `Dropdown`.
-- **Login page:** `Form` with `Input` (email), `Input.Password` and a submit `Button`; errors from the API shown with `Alert`.
-- `AuthProvider` loads `/auth/me` once; `FeaturesProvider` takes the features from it.
-- `services/api-client.ts` gains `post`, `put`, `patch`, `delete`, and turns API error responses into a typed error the screens can show; `services/auth.service.ts` holds the login calls.
-- Redirect to login when any request returns 401.
+- **Ant Design 6** with `ConfigProvider` (theme tokens in `src/theme.ts`: teal like the booking app, 8 px radius; English locale) and antd's `App`. Tailwind is removed from the dashboard (`package.json`, lockfile entry, Vite config).
+- **react-router 8** (`createBrowserRouter`): `/login`, and everything else behind `RequireAuth`, inside `AppShell`.
+- **`AppShell`**: side menu (`Layout.Sider` + `Menu`, collapses on narrow screens), header with the business name, and the owner's name opening a `Dropdown` with "Log out". Each phase adds its pages to the menu.
+- **Login page** (`pages/LoginPage.tsx`, `components/login/LoginForm.tsx`): `Form` with email and password (marked for password managers), "Please enter…" checks, and the API's answer in an `Alert`: "Wrong email or password.", "Too many attempts…", or a connection message.
+- **Session state** in `src/auth/` (`AuthProvider`, `useAuth`): asks `/auth/me` once on start; a 401 from any later request means the session ended, and the owner goes to the login page with "Your session has ended. Please log in again." After logging in they return to the page they were on.
+- `FeaturesProvider` takes the features from `/auth/me`, so pages can use `useFeature` and `<FeatureGate>`.
+- **Home page**: welcome, the business name, and the booking link with a copy button (`VITE_BOOKING_URL` + `/b/<slug>`). A platform admin account sees a note instead. Unknown paths show a 404 inside the shell.
+- `services/api-client.ts`: one `apiRequest` for every method, sending the cookie (`credentials: 'include'`), validating responses with Zod, and turning error responses into `ApiRequestError` with the API's code. `services/auth.service.ts` holds `login`, `logout`, `getMe`.
+- **Tests** (`apps/dashboard/test/`, 11): the API client (cookie, JSON, error codes, 401 handling, non-JSON errors), login error messages, the booking link, the login form, the shell, and the home page. Also checked in a browser: logged-out redirect, empty and wrong-password errors, logging in, the cookie being unreadable by JavaScript, reload, 404, logout, an expired session, returning to the wanted page, and a phone-width layout.
 
-**Done when:** an owner created with the CLI can log in, sees their business name, and is logged out after the session expires. Tests cover wrong password, expired session, and that a session for business A can't read business B.
+**Done when:** an owner created with the CLI can log in, sees their business name, and is logged out after the session expires. Tests cover wrong password, expired session, and that a session for business A can't read business B. ✅
 
 ## D2: Business setup
 
