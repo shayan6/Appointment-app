@@ -18,6 +18,8 @@ import { findBusyRanges, findOpeningHours, findTimeOff } from './slots.repositor
 export const SLOT_STEP_MINUTES = 15;
 /** Customers can't book less than an hour ahead. */
 export const MIN_NOTICE_MINUTES = 60;
+/** Owners book phone calls and walk-ins, so any time from now on is fine. */
+export const OWNER_MIN_NOTICE_MINUTES = 0;
 /** How far ahead slots can be requested in one call. */
 export const MAX_DAYS_PER_REQUEST = 31;
 
@@ -29,6 +31,10 @@ export type SlotsQuery = {
   now?: Date;
   /** Ignore this appointment's own time (when rescheduling it). */
   excludeAppointmentId?: string;
+  /** Defaults to MIN_NOTICE_MINUTES (customers). */
+  minNoticeMinutes?: number;
+  /** Allow a hidden service: an existing appointment can still be moved after its service is hidden. */
+  allowInactiveService?: boolean;
 };
 
 export type SlotsResult = { business: BusinessRow; service: ServiceRow; days: DaySlots[] };
@@ -36,7 +42,7 @@ export type SlotsResult = { business: BusinessRow; service: ServiceRow; days: Da
 export async function getSlots(db: Knex, query: SlotsQuery): Promise<SlotsResult> {
   const now = query.now ?? new Date();
   const days = Math.min(Math.max(query.days, 1), MAX_DAYS_PER_REQUEST);
-  const { business, service } = await loadBookableService(db, query.businessId, query.serviceId);
+  const { business, service } = await loadBookableService(db, query);
 
   // Load a day extra on each side so time-zone edges are covered.
   const range = {
@@ -64,7 +70,7 @@ export async function getSlots(db: Knex, query: SlotsQuery): Promise<SlotsResult
       busy,
       durationMinutes: service.durationMinutes,
       stepMinutes: SLOT_STEP_MINUTES,
-      minNoticeMinutes: MIN_NOTICE_MINUTES,
+      minNoticeMinutes: query.minNoticeMinutes ?? MIN_NOTICE_MINUTES,
       now,
     }),
   };
@@ -102,10 +108,13 @@ export async function assertSlotBookable(
   return { business: result.business, service: result.service, slot };
 }
 
-async function loadBookableService(db: Knex, businessId: string, serviceId: string) {
-  const business = await findBusinessById(db, businessId);
-  const service = await findService(db, businessId, serviceId);
-  if (!business || !service || !service.isActive) {
+async function loadBookableService(
+  db: Knex,
+  query: Pick<SlotsQuery, 'businessId' | 'serviceId' | 'allowInactiveService'>,
+) {
+  const business = await findBusinessById(db, query.businessId);
+  const service = await findService(db, query.businessId, query.serviceId);
+  if (!business || !service || (!service.isActive && !query.allowInactiveService)) {
     throw new AppError(404, ErrorCodes.NOT_FOUND, 'Service not found');
   }
   return { business, service };

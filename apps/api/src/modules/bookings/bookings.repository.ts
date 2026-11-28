@@ -60,6 +60,34 @@ export async function insertHold(
   return row.id;
 }
 
+/** A booking the owner made directly (no hold first). */
+export async function insertConfirmedAppointment(
+  trx: Knex.Transaction,
+  appointment: {
+    businessId: string;
+    serviceId: string;
+    customerId: string;
+    range: TimeRange;
+    refCode: string;
+    priceMinor: number;
+    currency: string;
+    reminderChannels: AppointmentRow['reminderChannels'];
+    notes: string | null;
+    confirmedAt: Date;
+  },
+): Promise<string> {
+  const { range, ...columns } = appointment;
+  const [row] = await trx('appointments')
+    .insert({
+      ...columns,
+      during: rangeSql(trx, range) as unknown as string,
+      status: 'confirmed',
+    })
+    .returning('id');
+  if (!row) throw new Error('Appointment insert returned no row');
+  return row.id;
+}
+
 export async function updateAppointment(
   trx: Knex.Transaction,
   appointmentId: string,

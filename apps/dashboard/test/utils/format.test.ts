@@ -3,7 +3,9 @@ import {
   formatDate,
   formatDateTime,
   formatDuration,
+  formatPhone,
   formatPrice,
+  formatTime,
   rupeesToMinor,
 } from '../../src/utils/format';
 import { plain } from '../render';
@@ -23,5 +25,11 @@ describe('format', () => {
   it('turns rupees into paisa without rounding errors', () => {
     expect(rupeesToMinor(1500)).toBe(150000);
     expect(rupeesToMinor(19.99)).toBe(1999);
+  });
+
+  it('shows times in the business time zone and phone numbers the local way', () => {
+    expect(plain(formatTime('2026-12-01T05:00:00.000Z', 'Asia/Karachi'))).toBe('10:00 am');
+    expect(formatPhone('+923001234567')).toBe('0300 1234567');
+    expect(formatPhone('+441234567890')).toBe('+441234567890');
   });
 });

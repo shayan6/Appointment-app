@@ -6,7 +6,9 @@ import { useAuth } from './auth/useAuth';
 import { UiAppShell } from './components/ui/app-shell/UiAppShell';
 import { UiRequireAuth } from './components/ui/require-auth/UiRequireAuth';
 import { UiStyledThemeProvider } from './components/ui/styled-theme-provider/UiStyledThemeProvider';
+import { AppointmentsPage } from './pages/appointments/AppointmentsPage';
 import { BusinessPage } from './pages/business/BusinessPage';
+import { CustomersPage } from './pages/customers/CustomersPage';
 import { DaysOffPage } from './pages/days-off/DaysOffPage';
 import { HomePage } from './pages/home/HomePage';
 import { LoginPage } from './pages/login/LoginPage';
@@ -31,6 +33,8 @@ const router = createBrowserRouter([
         element: <LoggedInShell />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'appointments', element: <AppointmentsPage /> },
+          { path: 'customers', element: <CustomersPage /> },
           { path: 'services', element: <ServicesPage /> },
           { path: 'opening-hours', element: <OpeningHoursPage /> },
           { path: 'days-off', element: <DaysOffPage /> },

@@ -1,5 +1,7 @@
+import { Link } from 'react-router';
 import type { BookingConflict } from '@appt/shared';
 import { formatDateTime } from '../../../utils/format';
+import { localDateOf } from '../../../utils/local-date';
 import { Wrapper } from './UiBookingConflicts.styles';
 
 export interface UiBookingConflictsProps {
@@ -22,15 +24,16 @@ export function UiBookingConflicts({ conflicts, timeZone }: UiBookingConflictsPr
       title={`${count} outside your opening hours`}
       description={
         <>
-          <p>
-            These are still booked. Contact the customers, or move the bookings once the schedule
-            page is ready.
-          </p>
+          <p>These are still booked. Open one to move it to another time or cancel it.</p>
           <ul>
             {conflicts.map((conflict) => (
               <li key={conflict.appointmentId}>
-                {formatDateTime(conflict.startsAt, timeZone)}: {conflict.customerName},{' '}
-                {conflict.serviceName} ({conflict.refCode})
+                <Link
+                  to={`/appointments?date=${localDateOf(conflict.startsAt, timeZone)}&appointment=${conflict.appointmentId}`}
+                >
+                  {formatDateTime(conflict.startsAt, timeZone)}
+                </Link>
+                : {conflict.customerName}, {conflict.serviceName} ({conflict.refCode})
               </li>
             ))}
           </ul>

@@ -1,4 +1,10 @@
-import { ErrorCodes, normalizePhone } from '@appt/shared';
+import {
+  ALLOWED_STATUS_CHANGES,
+  ErrorCodes,
+  canChangeStatus,
+  normalizePhone,
+  type AppointmentStatus as OwnerVisibleStatus,
+} from '@appt/shared';
 import { isPgError, PG_EXCLUSION_VIOLATION, type Knex } from '../../db/knex.js';
 import type { Actor, AppointmentStatus, ReminderChannel } from '../../db/tables.js';
 import { AppError } from '../../utils/errors.js';
@@ -6,12 +12,13 @@ import { generateRefCode } from '../../utils/ref-code.js';
 import { addMinutes } from '../../utils/time.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
 import { upsertCustomer } from '../customers/customers.repository.js';
-import { assertSlotBookable } from '../slots/slots.service.js';
+import { OWNER_MIN_NOTICE_MINUTES, assertSlotBookable } from '../slots/slots.service.js';
 import {
   cancelScheduledReminders,
   expireStaleHolds,
   findAppointmentForUpdate,
   insertAppointmentEvent,
+  insertConfirmedAppointment,
   insertHold,
   isRefCodeTaken,
   updateAppointment,
@@ -156,16 +163,6 @@ export async function releaseHold(
   });
 }
 
-/**
- * Status changes allowed after confirming. Owners can correct completed ↔ no-show;
- * cancelled is final.
- */
-const ALLOWED_STATUS_CHANGES: Partial<Record<AppointmentStatus, AppointmentStatus[]>> = {
-  confirmed: ['cancelled', 'completed', 'no_show'],
-  completed: ['no_show'],
-  no_show: ['completed'],
-};
-
 export type StatusChangeInput = {
   businessId: string;
   appointmentId: string;
@@ -182,15 +179,25 @@ export async function changeAppointmentStatus(db: Knex, input: StatusChangeInput
     const appointment = await findAppointmentForUpdate(trx, input.businessId, input.appointmentId);
     if (!appointment) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Appointment not found');
 
-    if (!ALLOWED_STATUS_CHANGES[appointment.status]?.includes(input.status)) {
+    // The rules live in @appt/shared, so the dashboard offers exactly the allowed changes.
+    if (
+      !isOwnerVisible(appointment.status) ||
+      !ALLOWED_STATUS_CHANGES[appointment.status].includes(input.status)
+    ) {
       throw new AppError(
         409,
         ErrorCodes.INVALID_STATUS_CHANGE,
         `A ${appointment.status} appointment can't be changed to ${input.status}`,
       );
     }
-    // Only cancelling makes sense before the appointment has started.
-    if (input.status !== 'cancelled' && now < appointment.startsAt) {
+    // Completed and no-show only make sense once the appointment has started.
+    if (
+      !canChangeStatus(
+        { status: appointment.status, startsAt: appointment.startsAt },
+        input.status,
+        now,
+      )
+    ) {
       throw new AppError(
         409,
         ErrorCodes.INVALID_STATUS_CHANGE,
@@ -253,6 +260,9 @@ export async function rescheduleAppointment(
       serviceId: appointment.serviceId,
       startsAt: input.startsAt,
       excludeAppointmentId: appointment.id,
+      // The appointment is already booked, so a since-hidden service can still be moved.
+      allowInactiveService: true,
+      ...(input.changedBy.actor === 'owner' ? { minNoticeMinutes: OWNER_MIN_NOTICE_MINUTES } : {}),
       now,
     });
 
@@ -272,6 +282,75 @@ export async function rescheduleAppointment(
 
     return { startsAt: slot.startsAt, endsAt: slot.endsAt };
   });
+}
+
+export type ManualBookingInput = {
+  businessId: string;
+  serviceId: string;
+  startsAt: Date;
+  customer: { name: string; phone: string };
+  reminderChannels: ReminderChannel[];
+  notes?: string | null;
+  changedBy: ChangedBy;
+  now?: Date;
+};
+
+/**
+ * A booking the owner takes by phone or for a walk-in: confirmed straight away,
+ * no hold. Same slot check and double-booking guard as the booking app, but
+ * without the customers' one-hour notice.
+ */
+export async function createManualBooking(
+  db: Knex,
+  input: ManualBookingInput,
+): Promise<{ appointmentId: string }> {
+  const now = input.now ?? new Date();
+  const phone = normalizePhone(input.customer.phone);
+  if (!phone) throw new AppError(400, ErrorCodes.VALIDATION, 'Phone number is not valid');
+  const name = input.customer.name.trim();
+  if (!name) throw new AppError(400, ErrorCodes.VALIDATION, 'Name is required');
+
+  return db.transaction(async (trx) => {
+    await expireStaleHolds(trx, now, input.businessId);
+    const { service, slot } = await assertSlotBookable(trx, {
+      businessId: input.businessId,
+      serviceId: input.serviceId,
+      startsAt: input.startsAt,
+      minNoticeMinutes: OWNER_MIN_NOTICE_MINUTES,
+      now,
+    });
+
+    const customerId = await upsertCustomer(trx, input.businessId, { name, phone });
+    const refCode = await generateUniqueRefCode(trx);
+    // No manage-link token yet: the customer gets their link when messaging arrives (phase B5).
+    const appointmentId = await withSlotTakenError(() =>
+      insertConfirmedAppointment(trx, {
+        businessId: input.businessId,
+        serviceId: service.id,
+        customerId,
+        range: slot,
+        refCode,
+        priceMinor: service.priceMinor,
+        currency: service.currency,
+        reminderChannels: [...new Set(input.reminderChannels)],
+        notes: input.notes?.trim() || null,
+        confirmedAt: now,
+      }),
+    );
+    await insertAppointmentEvent(trx, {
+      appointmentId,
+      businessId: input.businessId,
+      type: 'confirmed',
+      actor: input.changedBy.actor,
+      actorUserId: input.changedBy.userId,
+      data: { source: 'dashboard' },
+    });
+    return { appointmentId };
+  });
+}
+
+function isOwnerVisible(status: AppointmentStatus): status is OwnerVisibleStatus {
+  return status in ALLOWED_STATUS_CHANGES;
 }
 
 function assertHoldStillValid(hold: Appointment, now: Date): void {

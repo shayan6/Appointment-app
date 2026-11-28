@@ -49,3 +49,18 @@ export function formatDate(localDate: string): string {
 export function rupeesToMinor(rupees: number): number {
   return Math.round(rupees * 100);
 }
+
+/** "10:15 am" in the business's time zone, whatever the device is set to. */
+export function formatTime(isoInstant: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-PK', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(new Date(isoInstant));
+}
+
+/** "+923001234567" as "0300 1234567", the way people in Pakistan write it. Other numbers as given. */
+export function formatPhone(e164: string): string {
+  const match = /^\+92(3\d{2})(\d{7})$/.exec(e164);
+  return match ? `0${match[1]} ${match[2]}` : e164;
+}

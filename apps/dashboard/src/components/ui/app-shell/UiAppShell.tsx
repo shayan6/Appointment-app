@@ -2,20 +2,24 @@ import { useState } from 'react';
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Typography, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
+  CalendarOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
   HomeOutlined,
   LogoutOutlined,
   ShopOutlined,
+  TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import type { MeResponse } from '@appt/shared';
 import { Wrapper } from './UiAppShell.styles';
 
-/** The side menu. Each phase adds its pages here (the schedule in D3). */
+/** The side menu. Each phase adds its pages here. */
 const MENU_ITEMS: MenuProps['items'] = [
   { key: '/', icon: <HomeOutlined />, label: 'Home' },
+  { key: '/appointments', icon: <CalendarOutlined />, label: 'Appointments' },
+  { key: '/customers', icon: <TeamOutlined />, label: 'Customers' },
   { key: '/services', icon: <AppstoreOutlined />, label: 'Services' },
   { key: '/opening-hours', icon: <ClockCircleOutlined />, label: 'Opening hours' },
   { key: '/days-off', icon: <CloseCircleOutlined />, label: 'Days off' },

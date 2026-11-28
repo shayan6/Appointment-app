@@ -6,9 +6,11 @@ import type { Knex } from './db/knex.js';
 import type { BusinessRow } from './db/tables.js';
 import { AppError } from './utils/errors.js';
 import type { AuthContext } from './modules/auth/auth.service.js';
+import { appointmentRoutes } from './modules/appointments/appointments.routes.js';
 import { requireAuth } from './modules/auth/auth.guard.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { businessRoutes } from './modules/businesses/businesses.routes.js';
+import { customerRoutes } from './modules/customers/customers.routes.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
@@ -111,6 +113,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     await dashboard.register(businessRoutes);
     await dashboard.register(serviceRoutes);
     await dashboard.register(scheduleRoutes);
+    await dashboard.register(appointmentRoutes);
+    await dashboard.register(customerRoutes);
   });
   return app;
 }

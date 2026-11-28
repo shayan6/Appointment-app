@@ -184,7 +184,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 | ----- | --------------------------------------------------------------------------- | ----- |
 | D1 ✅ | Ant Design setup, login, sessions, dashboard shell, client onboarding CLI   | 1     |
 | D2 ✅ | Business profile, services, opening hours, days off, booking link + QR      | 1.5   |
-| D3    | Daily schedule, appointment actions, reschedule, manual bookings, customers | 1.5   |
+| D3 ✅ | Daily schedule, appointment actions, reschedule, manual bookings, customers | 1.5   |
 | D4    | Reminder settings, previews, tomorrow's reminder status                     | 1     |
 | D5    | (Later) Platform admin screen for clients and their features                | 1     |
 
@@ -210,7 +210,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → ✅ D3 → B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After              | What works                                                                  |

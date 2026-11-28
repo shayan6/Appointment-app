@@ -25,7 +25,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 | ----- | ------------------------------------------------------------------------ | ----- |
 | D1    | Log in and see an empty dashboard for their business (Ant Design set up) | 1     |
 | D2    | Set up services, opening hours and days off; share the booking link      | 1.5   |
-| D3    | See and manage the day's appointments, add bookings by hand              | 1.5   |
+| D3 ✅ | See and manage the day's appointments, add bookings by hand              | 1.5   |
 | D4    | Choose and preview reminders, see tomorrow's reminder status             | 1     |
 | D5    | (Later) Platform admin screen for clients and their features             | 1     |
 
@@ -98,34 +98,42 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 **Done when:** a new business can be fully set up from the dashboard, and the booking app shows the changes straight away. ✅
 
-## D3: Daily schedule and appointments
+## D3: Daily schedule and appointments ✅ done
 
-**API**
+**API** (all behind login; the business always comes from the session)
 
-| Endpoint                            | Purpose                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `GET /appointments?date=`           | The day's appointments with service, customer and reminder status per channel          |
-| `GET /appointments/:id`             | One appointment with its history                                                       |
-| `PATCH /appointments/:id`           | Change status: confirm, cancel, complete, no-show                                      |
-| `POST /appointments/:id/reschedule` | Move to another free slot                                                              |
-| `GET /slots?serviceId&date`         | Free slots, for rescheduling and manual bookings (same slot engine as the booking app) |
-| `POST /appointments`                | Manual booking (phone or walk-in customer)                                             |
-| `GET /customers?search=`            | Find customers by name or phone                                                        |
+| Endpoint                                       | Purpose                                                                                         |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /appointments?date=`                      | The day's appointments (today by default) with service, customer, price and reminders           |
+| `GET /appointments/:id`                        | One appointment with its history: who did what, when                                            |
+| `PATCH /appointments/:id`                      | Cancel (with an optional reason), complete or mark as no-show                                   |
+| `POST /appointments/:id/reschedule`            | Move to another free slot                                                                       |
+| `GET /slots?serviceId&date[&appointmentId]`    | One day's slots for the owner; with `appointmentId`, that appointment's own time counts as free |
+| `POST /appointments`                           | Manual booking (phone or walk-in): confirmed straight away, no hold                             |
+| `GET /customers?search=`, `GET /customers/:id` | Find customers by name or phone (any format); one customer with all their appointments          |
 
-- Status changes follow fixed rules (e.g. a cancelled appointment can't be completed). Invalid changes return `409`.
-- Rescheduling and manual booking go through the same booking service as the booking app, so the double-booking guard applies.
-- Cancelling or rescheduling notifies the customer (once messaging exists, see the booking track's B5) and moves or removes their reminders.
-- Every change is written to the appointment's history: who, what, when.
+- **Status rules live in `@appt/shared`** (`ALLOWED_STATUS_CHANGES`, `canChangeStatus`, `availableActions`), so the dashboard offers exactly what the API allows: confirmed → cancelled, completed or no-show; completed ↔ no-show as a correction; cancelled is final. Completed and no-show only once the appointment has started. Anything else is `409 INVALID_STATUS_CHANGE`. **Decision:** no "confirm" action, because every booking is confirmed when it's made.
+- **One booking service for both apps.** Rescheduling and manual bookings use the same slot check and the database's `no_overlap` guard as the booking app: a taken time is `409 SLOT_TAKEN`, a time that isn't a slot is `409 SLOT_UNAVAILABLE`.
+- **Owners have no minimum notice** (customers need an hour), so a walk-in can be booked for the next free slot; past times are still refused. A since-hidden service can still be rescheduled; new bookings use visible services only.
+- Manual bookings check reminder channels against the feature flags (`403 FEATURE_DISABLED`), get a booking reference, and are recorded as booked by the owner. **Decision:** no manage-link token yet; the customer gets their link when messaging arrives (B5).
+- Every change is written to `appointment_events` with the owner's user id; the history shows their name. Holds and expired holds never reach the dashboard (`404`).
+- Reminder status per chosen channel is `null` until B5 schedules reminders. **Still to do in B5:** message the customer about cancellations and new times, and move or cancel their reminders.
+- Customer search matches part of the name, or the digits of the number: `0300 123` also finds `+923001234567`. Fifty at a time, most recently active first.
 
 **Dashboard**
 
-- **Today view:** a `Table` (or `List`) of the day's appointments, with date navigation (`DatePicker` plus previous / today / next buttons). Each row shows time, service, customer, status as a `Tag`, and reminder status per channel as `Badge`s.
-- **Appointment panel:** a `Drawer` with `Descriptions` for the details, a `Timeline` of its history, and actions (confirm, cancel behind `Popconfirm` with an optional reason, complete, no-show, reschedule).
-- **Reschedule:** a `DatePicker` and the free slots for that day as selectable buttons.
-- **New booking** button for phone and walk-in bookings.
-- **Customers:** `Table` with `Input.Search`, and each customer's past and upcoming appointments.
+- Side menu: Home, **Appointments**, **Customers**, Services, Opening hours, Days off, Business.
+- **Appointments:** the day in a `Table` (time, customer and phone, service and reference, status `Tag`, reminder `Badge`s), with previous / today / next and a `DatePicker`. "Today" is the business's, not the device's. The day and the open appointment are in the address (`?date=2026-11-30&appointment=<id>`), so reload and Back work, and other pages link straight to an appointment.
+- **Appointment drawer:** `Descriptions` with call and WhatsApp links, the actions allowed right now, cancel behind a `Popconfirm` with an optional reason, and a `Timeline` of the history ("Moved from … to … by Dr. Sana").
+- **Reschedule:** a day and its free times as buttons (taken ones disabled). If someone books the chosen time meanwhile, the owner is told and the times reload. The list follows the appointment to its new day.
+- **New booking:** service, day and time, phone with suggestions from existing customers (picking one fills the name), name, reminder channels that are switched on, and notes.
+- **Customers:** `Table` with search as you type; a drawer with contact links and upcoming and past appointments, each opening on its day.
+- The "bookings outside your opening hours" warning now links to each booking.
+- Owners are told that customers aren't messaged about changes yet, so they let them know themselves.
 
-**Done when:** an owner can run a full day from the dashboard; rescheduling to a taken slot is impossible; the customer's booking page shows changes made in the dashboard.
+**Tests:** 24 new in the API (every endpoint against real Postgres: access, cross-business 404s, the status rules, reschedule onto taken and closed times and within its own time, a hidden service, manual bookings with taken times, switched-off channels and the owner's zero notice, slots, customer search by name and local phone numbers), 7 in `@appt/shared` for the status rules, and 15 in the dashboard (dates in the business's time zone, history wording, reminder states, the table, the drawer's actions for upcoming, started and cancelled appointments, the booking form, and the customer's appointments). Also checked in a browser with the booking app alongside (42 checks): completing and correcting, day navigation and reload, rescheduling, a time taken by a customer while the owner was moving someone there, cancelling with a reason, a phone booking found by number, the booking app showing every change, customer search and links, the days-off warning's links, and a phone-width layout.
+
+**Done when:** an owner can run a full day from the dashboard; rescheduling to a taken slot is impossible; the customer's booking page shows changes made in the dashboard. ✅
 
 ## D4: Reminder settings and status
 
