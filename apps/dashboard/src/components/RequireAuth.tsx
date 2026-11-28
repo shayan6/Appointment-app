@@ -1,7 +1,8 @@
-import { Flex, Spin } from 'antd';
+import { Spin } from 'antd';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { FeaturesProvider } from '@appt/shared/react';
 import { useAuth } from '../auth/useAuth';
+import { Wrapper } from './RequireAuth.styles';
 
 /**
  * Guards the logged-in part of the dashboard: shows a spinner while the session is
@@ -14,9 +15,9 @@ export function RequireAuth() {
 
   if (state.status === 'loading') {
     return (
-      <Flex align="center" justify="center" style={{ minHeight: '100vh' }}>
+      <Wrapper align="center" justify="center">
         <Spin size="large" />
-      </Flex>
+      </Wrapper>
     );
   }
 

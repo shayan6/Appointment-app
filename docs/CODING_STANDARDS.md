@@ -161,7 +161,7 @@ Stack: React 19 and Vite in both apps. The **booking app** is styled with Tailwi
 - **Lists** need a stable `key` from the data (`appointment.id`), never the array index.
 - **Conditional rendering:** use `&&` for one branch and a ternary for two. For more, return early or extract a component. Never put a nested ternary in JSX.
 - **Styling, booking app:** Tailwind utility classes in the JSX. No inline `style={{}}` except for values computed at runtime. If a class list repeats across components, extract a component, not a CSS class.
-- **Styling, dashboard:** Ant Design components and theme tokens; no Tailwind. See below.
+- **Styling, dashboard:** Ant Design components, plus styled-components for our own styles; colours from `colors.ts`; no Tailwind and no inline styles. See below.
 - **Accessibility:** use real elements (`<button>`, `<a>`, `<label>`), give inputs labels, and make every action keyboard-reachable.
 - **Text (booking app):** every user-facing string goes in `src/i18n/messages.ts`, in English and Urdu, and is shown with `t('key')` from `useI18n()`. Never hard-code text in components. Text the business entered (names, descriptions) is shown as entered, wrapped in `<bdi>` so it keeps its own direction on the other language's page. The same goes for times and other Latin text: `<bdi>` around an element's text, or `isolate()` from `utils/format.ts` when the text goes inside a translated sentence. Format dates, times and prices with the helpers in `utils/format.ts` (built on `Intl`), always in the business's time zone. Use logical Tailwind classes (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of `ml-`, `mr-`, `text-left`, so layouts mirror correctly in Urdu.
 
@@ -170,7 +170,7 @@ Stack: React 19 and Vite in both apps. The **booking app** is styled with Tailwi
 The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app doesn't use it.
 
 - **Use the component before writing your own.** Forms, tables, pickers, modals, drawers, tags and layout all exist in antd. Build a custom component only when antd has nothing close, and then compose it from antd parts.
-- **Theme in one place.** Colours, radius and fonts are design tokens in the `<ConfigProvider theme={...}>` in `App.tsx`. Don't override antd's CSS classes (`.ant-btn { … }`) or hard-code colours in components; if something needs a different look, change a token, or a component token in the same `ConfigProvider`.
+- **Theme in one place.** `theme.ts` sets antd's design tokens (brand colour, radius, fonts), built from `colors.ts`. If an antd component needs a different look, change a token or a component token there first (e.g. `Menu: { activeBarBorderWidth: 0 }`); style it with styled-components only when antd has no token or prop for it.
 - **Feedback through `App.useApp()`.** Use `const { message, modal, notification } = App.useApp()` inside components. Not the static `message.success()` / `Modal.confirm()`, which don't follow the theme or context.
 - **Forms:** `Form` with `Form.Item` `name` and `rules` for the user-friendly checks (required, length, format). The API still validates everything with Zod and is the authority; show its errors on the right field with `form.setFields`. Use `Form.useForm()` when the form is driven from code.
 - **Layout:** `Layout`, `Flex`, `Space`, `Row` / `Col` and `Card` for structure. No layout CSS of our own unless antd can't do it.
@@ -179,6 +179,54 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 - **Icons:** import each icon by name from `@ant-design/icons` (`import { CalendarOutlined } from '@ant-design/icons'`).
 - **Imports:** named imports from `antd` (`import { Button, Table } from 'antd'`); no deep imports from `antd/es/...`.
 - The general React rules above still apply: function components, props `interface`s, no unnecessary `useMemo`/`useCallback`.
+
+### Styles and colours (dashboard)
+
+- **No inline styles.** No `style={…}`, and no antd `styles={…}` either. ESLint rejects both in the dashboard.
+- **One `Wrapper` per component**, in a file next to it: `AppShell.tsx` → `AppShell.styles.ts`, which exports only `Wrapper` (a named export, not `export default`).
+  - `Wrapper` is the component's root element itself, e.g. `styled(Card)` or `styled(Layout)`, so there's no extra `div`.
+  - Styles for everything inside go in `Wrapper`, nested by class name (`.service-name`) or element (`p`, `ul`). Children get a `className`, not their own styled component.
+  - Class names are kebab-case and specific to the component (`.app-header`, `.day-row`).
+- **Colours only from `colors.ts`**: `color.white`, `color.gray200`, `color.teal700`.
+  - Each colour family has shades from 100 (light) to 900 (dark): `teal` (brand), `green` (success), `red` (errors), `amber` (warnings), `gray` (text, borders, backgrounds).
+  - No colour codes anywhere else; ESLint rejects `#…` and `rgb(…)` outside `colors.ts`.
+  - Need a new colour? Add it to `colors.ts`, with its shades.
+- **Sizes from antd's tokens**, through the theme: `${({ theme }) => theme.marginLG}px` (24), `theme.padding` (16), `theme.fontSizeSM`, `theme.controlHeight`. `StyledThemeProvider` passes antd's tokens to styled-components, typed in `styled.d.ts`.
+- **Overriding antd:** a nested class (`.app-brand { margin: 0; }`) already outranks antd's own styles. Target antd's class names (`.ant-card-body`) only when no prop or token does the job, and say why in a comment.
+- **A form as the root:** keep its value type with `styled(Form<BusinessFormValues>)`, so `onFinish` still receives typed values.
+
+```ts
+// components/home/HomeBookingLink.styles.ts
+import { Card } from 'antd';
+import styled from 'styled-components';
+import { color } from '../../colors';
+
+export const Wrapper = styled(Card)`
+  .link-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .link-text {
+    font-size: ${({ theme }) => theme.fontSizeLG}px;
+  }
+
+  p {
+    color: ${color.gray500};
+  }
+`;
+```
+
+```tsx
+// components/home/HomeBookingLink.tsx
+<Wrapper title="Your booking link">
+  <Space className="link-details" orientation="vertical">
+    <Typography.Text className="link-text" code>
+      {link}
+    </Typography.Text>
+  </Space>
+</Wrapper>
+```
 
 ### Folder structure
 
@@ -191,6 +239,7 @@ src/
   pages/                one file per page: BookingPage.tsx, HomePage.tsx
   components/           components used on more than one page: AppLayout.tsx, Button.tsx, TextField.tsx
     booking/            components of BookingPage, each named Booking…: BookingDayStrip.tsx, BookingSummary.tsx
+    AppShell.styles.ts  the component's Wrapper, with all its styles (dashboard)
   hooks/                hooks: useBookingPage.ts, useSlots.ts
   services/             every API call, and nothing else
     api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
@@ -198,7 +247,9 @@ src/
   utils/                small framework-free helpers: format.ts, ics.ts, contact-details.ts
   i18n/                 translations and the language provider (booking app only)
   auth/                 who is logged in: AuthProvider, useAuth (dashboard only)
-  theme.ts              Ant Design theme tokens (dashboard only)
+  colors.ts             every colour, in shades 100–900 (dashboard only)
+  theme.ts              Ant Design theme tokens, built from colors.ts (dashboard only)
+  styled.d.ts           types the styled-components theme as antd's tokens (dashboard only)
 test/                   mirrors src/: utils/format.test.ts, components/booking/BookingDayStrip.test.tsx
   render.tsx            renders a component in English or Urdu for a test
   components/booking/fixtures.ts   test data shared by the booking page's component tests

@@ -4,6 +4,8 @@ import { ConfigProvider } from 'antd';
 import { MemoryRouter } from 'react-router';
 import type { MeResponse } from '@appt/shared';
 import { AuthContext, type AuthContextValue } from '../src/auth/auth-context';
+import { StyledThemeProvider } from '../src/components/StyledThemeProvider';
+import { theme } from '../src/theme';
 
 /** An owner logged in to the demo business. */
 export const ownerMe: MeResponse = {
@@ -31,10 +33,12 @@ export function render(node: ReactNode, options: { me?: MeResponse; path?: strin
     refresh: async () => {},
   };
   return renderToStaticMarkup(
-    <ConfigProvider>
-      <AuthContext value={auth}>
-        <MemoryRouter initialEntries={[options.path ?? '/']}>{node}</MemoryRouter>
-      </AuthContext>
+    <ConfigProvider theme={theme}>
+      <StyledThemeProvider>
+        <AuthContext value={auth}>
+          <MemoryRouter initialEntries={[options.path ?? '/']}>{node}</MemoryRouter>
+        </AuthContext>
+      </StyledThemeProvider>
     </ConfigProvider>,
   );
 }

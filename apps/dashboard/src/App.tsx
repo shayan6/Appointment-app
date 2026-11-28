@@ -5,6 +5,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import { AppShell } from './components/AppShell';
 import { RequireAuth } from './components/RequireAuth';
+import { StyledThemeProvider } from './components/StyledThemeProvider';
 import { BusinessPage } from './pages/BusinessPage';
 import { DaysOffPage } from './pages/DaysOffPage';
 import { HomePage } from './pages/HomePage';
@@ -44,11 +45,13 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <ConfigProvider theme={theme} locale={enUS}>
-      <AntApp>
-        <AuthProvider>
-          <RouterProvider router={router} />
-        </AuthProvider>
-      </AntApp>
+      <StyledThemeProvider>
+        <AntApp>
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
+        </AntApp>
+      </StyledThemeProvider>
     </ConfigProvider>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Flex, Typography } from 'antd';
+import { Typography } from 'antd';
+import { Wrapper } from './PageHeader.styles';
 
 export interface PageHeaderProps {
   title: string;
@@ -10,18 +11,18 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, description, extra }: PageHeaderProps) {
   return (
-    <Flex justify="space-between" align="flex-start" gap={16} wrap style={{ marginBottom: 24 }}>
+    <Wrapper justify="space-between" align="flex-start" gap={16} wrap>
       <div>
-        <Typography.Title level={2} style={{ margin: 0 }}>
+        <Typography.Title level={2} className="page-title">
           {title}
         </Typography.Title>
         {description && (
-          <Typography.Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
+          <Typography.Text type="secondary" className="page-description">
             {description}
           </Typography.Text>
         )}
       </div>
       {extra}
-    </Flex>
+    </Wrapper>
   );
 }

@@ -1,8 +1,9 @@
 import { Button, Card, Flex, Form, Space, Switch, TimePicker, Typography } from 'antd';
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { WEEKDAY_NAMES, timeOfDay, type OpeningHoursFormDay } from '../../utils/opening-hours';
+import { Wrapper } from './OpeningHoursForm.styles';
 
-interface OpeningHoursFormValues {
+export interface OpeningHoursFormValues {
   days: OpeningHoursFormDay[];
 }
 
@@ -37,7 +38,7 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
   const [form] = Form.useForm<OpeningHoursFormValues>();
 
   return (
-    <Form<OpeningHoursFormValues>
+    <Wrapper
       form={form}
       initialValues={{ days: initialDays }}
       onFinish={(values) => onSave(values.days)}
@@ -54,17 +55,8 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
         <Form.List name="days">
           {(dayFields) =>
             dayFields.map((dayField, index) => (
-              <Flex
-                key={dayField.key}
-                gap={16}
-                wrap
-                align="flex-start"
-                style={{
-                  padding: '12px 0',
-                  borderTop: index === 0 ? undefined : '1px solid #f0f0f0',
-                }}
-              >
-                <Flex align="center" gap={12} style={{ width: 170, paddingTop: 4 }}>
+              <Flex key={dayField.key} className="day-row" gap={16} wrap align="flex-start">
+                <Flex className="day-label" align="center" gap={12}>
                   <Form.Item name={[dayField.name, 'isOpen']} valuePropName="checked" noStyle>
                     <Switch aria-label={`${WEEKDAY_NAMES[index]} open`} />
                   </Form.Item>
@@ -79,8 +71,8 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
                             {rangeFields.map((rangeField) => (
                               <Space key={rangeField.key} align="start">
                                 <Form.Item
+                                  className="time-range"
                                   name={rangeField.name}
-                                  style={{ marginBottom: 0 }}
                                   rules={[{ required: true, message: 'Choose the times.' }]}
                                 >
                                   <TimePicker.RangePicker
@@ -102,9 +94,9 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
                             ))}
                             {rangeFields.length < MAX_RANGES && (
                               <Button
+                                className="add-times"
                                 type="link"
                                 icon={<PlusOutlined />}
-                                style={{ paddingInline: 0 }}
                                 onClick={() => add([timeOfDay('14:00'), timeOfDay('18:00')])}
                               >
                                 Add times (e.g. after a break)
@@ -114,7 +106,7 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
                         )}
                       </Form.List>
                     ) : (
-                      <Typography.Text type="secondary" style={{ lineHeight: '32px' }}>
+                      <Typography.Text className="closed-text" type="secondary">
                         Closed
                       </Typography.Text>
                     )
@@ -125,9 +117,9 @@ export function OpeningHoursForm({ initialDays, isSaving, onSave }: OpeningHours
           }
         </Form.List>
       </Card>
-      <Button type="primary" htmlType="submit" loading={isSaving} style={{ marginTop: 16 }}>
+      <Button className="save-button" type="primary" htmlType="submit" loading={isSaving}>
         Save opening hours
       </Button>
-    </Form>
+    </Wrapper>
   );
 }

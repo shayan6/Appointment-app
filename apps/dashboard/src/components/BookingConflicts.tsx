@@ -1,6 +1,6 @@
-import { Alert } from 'antd';
 import type { BookingConflict } from '@appt/shared';
 import { formatDateTime } from '../utils/format';
+import { Wrapper } from './BookingConflicts.styles';
 
 export interface BookingConflictsProps {
   conflicts: BookingConflict[];
@@ -16,18 +16,17 @@ export function BookingConflicts({ conflicts, timeZone }: BookingConflictsProps)
   const count = conflicts.length === 1 ? '1 booking is' : `${conflicts.length} bookings are`;
 
   return (
-    <Alert
+    <Wrapper
       type="warning"
       showIcon
-      style={{ marginBottom: 24 }}
       title={`${count} outside your opening hours`}
       description={
         <>
-          <p style={{ margin: '4px 0 8px' }}>
+          <p>
             These are still booked. Contact the customers, or move the bookings once the schedule
             page is ready.
           </p>
-          <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+          <ul>
             {conflicts.map((conflict) => (
               <li key={conflict.appointmentId}>
                 {formatDateTime(conflict.startsAt, timeZone)}: {conflict.customerName},{' '}

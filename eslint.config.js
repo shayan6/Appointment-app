@@ -55,6 +55,29 @@ export default tseslint.config(
     },
   },
 
+  // Dashboard: styles live in styled-components (<Component>.styles.ts), colours in colors.ts
+  {
+    files: ['apps/dashboard/src/**/*.{ts,tsx}'],
+    ignores: ['apps/dashboard/src/colors.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name=/^(style|styles)$/]',
+          message: 'No inline styles: use styled-components in <Component>.styles.ts.',
+        },
+        {
+          selector: 'Literal[value=/#[0-9a-fA-F]{3,8}\\b|rgba?\\(/]',
+          message: 'No colour codes here: use a colour from colors.ts (e.g. color.white).',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\\b|rgba?\\(/]',
+          message: 'No colour codes here: use a colour from colors.ts (e.g. color.white).',
+        },
+      ],
+    },
+  },
+
   // CLI scripts print to the terminal on purpose
   {
     files: [

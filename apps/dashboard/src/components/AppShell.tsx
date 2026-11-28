@@ -11,6 +11,7 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import type { MeResponse } from '@appt/shared';
+import { Wrapper } from './AppShell.styles';
 
 /** The side menu. Each phase adds its pages here (the schedule in D3). */
 const MENU_ITEMS: MenuProps['items'] = [
@@ -40,15 +41,15 @@ export function AppShell({ me, onLogOut }: AppShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Wrapper>
       <Layout.Sider
+        className="app-sider"
         breakpoint="lg"
         collapsedWidth={0}
         collapsed={isCollapsed}
         onCollapse={setIsCollapsed}
-        style={{ borderInlineEnd: '1px solid #f0f0f0' }}
       >
-        <Typography.Title level={5} style={{ margin: 0, padding: '20px 24px' }}>
+        <Typography.Title level={5} className="app-brand">
           Appointments
         </Typography.Title>
         <Menu
@@ -56,12 +57,11 @@ export function AppShell({ me, onLogOut }: AppShellProps) {
           items={MENU_ITEMS}
           selectedKeys={[location.pathname]}
           onClick={({ key }) => navigate(key)}
-          style={{ borderInlineEnd: 0 }}
         />
       </Layout.Sider>
       <Layout>
-        <Layout.Header style={{ borderBottom: '1px solid #f0f0f0' }}>
-          <Flex align="center" justify="space-between" style={{ height: '100%' }} gap={16}>
+        <Layout.Header className="app-header">
+          <Flex className="app-header-bar" align="center" justify="space-between" gap={16}>
             <Typography.Text strong ellipsis>
               {me.business?.name ?? 'Platform admin'}
             </Typography.Text>
@@ -73,10 +73,10 @@ export function AppShell({ me, onLogOut }: AppShellProps) {
             </Dropdown>
           </Flex>
         </Layout.Header>
-        <Layout.Content style={{ padding: 24 }}>
+        <Layout.Content className="app-content">
           <Outlet />
         </Layout.Content>
       </Layout>
-    </Layout>
+    </Wrapper>
   );
 }

@@ -2,6 +2,7 @@ import { Button, Popconfirm, Space, Table, Tag, type TableProps } from 'antd';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import type { OwnerService } from '@appt/shared';
 import { formatDuration, formatPrice } from '../../utils/format';
+import { Wrapper } from './ServicesTable.styles';
 
 export interface ServicesTableProps {
   services: OwnerService[];
@@ -10,7 +11,7 @@ export interface ServicesTableProps {
   onDelete: (service: OwnerService) => void;
 }
 
-/** The business's services, in booking-page order, with edit and delete. */
+/** The business's services in a card, in booking-page order, with edit and delete. */
 export function ServicesTable({ services, isLoading, onEdit, onDelete }: ServicesTableProps) {
   const columns: TableProps<OwnerService>['columns'] = [
     {
@@ -18,10 +19,8 @@ export function ServicesTable({ services, isLoading, onEdit, onDelete }: Service
       title: 'Service',
       render: (_, service) => (
         <>
-          <div style={{ fontWeight: 500 }}>{service.name}</div>
-          {service.description && (
-            <div style={{ color: 'rgba(0,0,0,0.45)', fontSize: 13 }}>{service.description}</div>
-          )}
+          <div className="service-name">{service.name}</div>
+          {service.description && <div className="service-description">{service.description}</div>}
         </>
       ),
     },
@@ -63,13 +62,15 @@ export function ServicesTable({ services, isLoading, onEdit, onDelete }: Service
   ];
 
   return (
-    <Table<OwnerService>
-      rowKey="id"
-      columns={columns}
-      dataSource={services}
-      loading={isLoading}
-      pagination={false}
-      locale={{ emptyText: 'No services yet. Add the first one customers can book.' }}
-    />
+    <Wrapper>
+      <Table<OwnerService>
+        rowKey="id"
+        columns={columns}
+        dataSource={services}
+        loading={isLoading}
+        pagination={false}
+        locale={{ emptyText: 'No services yet. Add the first one customers can book.' }}
+      />
+    </Wrapper>
   );
 }

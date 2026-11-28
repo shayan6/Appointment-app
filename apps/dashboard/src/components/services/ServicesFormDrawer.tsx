@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Button, Drawer, Form, Input, InputNumber, Space, Switch } from 'antd';
+import { Button, Form, Input, InputNumber, Space, Switch } from 'antd';
 import type { OwnerService, ServiceInput } from '@appt/shared';
 import { rupeesToMinor } from '../../utils/format';
+import { Wrapper } from './ServicesFormDrawer.styles';
 
 interface ServiceFormValues {
   name: string;
@@ -64,7 +65,7 @@ export function ServicesFormDrawer({
   }, [isOpen, service, form]);
 
   return (
-    <Drawer
+    <Wrapper
       title={service ? `Edit ${service.name}` : 'Add a service'}
       open={isOpen}
       onClose={onClose}
@@ -110,7 +111,7 @@ export function ServicesFormDrawer({
             },
           ]}
         >
-          <InputNumber min={5} max={720} step={5} suffix="min" style={{ width: 160 }} />
+          <InputNumber className="duration-input" min={5} max={720} step={5} suffix="min" />
         </Form.Item>
         <Form.Item
           label="Price"
@@ -118,12 +119,12 @@ export function ServicesFormDrawer({
           extra="0 for a free service."
           rules={[{ required: true, message: 'Please enter a price.' }]}
         >
-          <InputNumber min={0} max={1_000_000} step={100} prefix="Rs" style={{ width: 200 }} />
+          <InputNumber className="price-input" min={0} max={1_000_000} step={100} prefix="Rs" />
         </Form.Item>
         <Form.Item label="Show on the booking page" name="isActive" valuePropName="checked">
           <Switch />
         </Form.Item>
       </Form>
-    </Drawer>
+    </Wrapper>
   );
 }

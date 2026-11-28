@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App, Button, Card } from 'antd';
+import { App, Button } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { OwnerService, ServiceInput } from '@appt/shared';
 import { LoadError } from '../components/LoadError';
@@ -9,6 +9,7 @@ import { ServicesTable } from '../components/services/ServicesTable';
 import { useApiData } from '../hooks/useApiData';
 import * as servicesService from '../services/services.service';
 import { apiErrorMessage } from '../utils/api-errors';
+import { Wrapper } from './ServicesPage.styles';
 
 /** What customers can book: add, edit, hide and delete services. */
 export function ServicesPage() {
@@ -60,7 +61,7 @@ export function ServicesPage() {
   if (state.status === 'error') return <LoadError onRetry={reload} />;
 
   return (
-    <div style={{ maxWidth: 960 }}>
+    <Wrapper>
       <PageHeader
         title="Services"
         description="What customers can book, with how long it takes and the price."
@@ -70,14 +71,12 @@ export function ServicesPage() {
           </Button>
         }
       />
-      <Card styles={{ body: { padding: 0 } }}>
-        <ServicesTable
-          services={state.status === 'ready' ? state.data : []}
-          isLoading={state.status === 'loading'}
-          onEdit={openEdit}
-          onDelete={(service) => void handleDelete(service)}
-        />
-      </Card>
+      <ServicesTable
+        services={state.status === 'ready' ? state.data : []}
+        isLoading={state.status === 'loading'}
+        onEdit={openEdit}
+        onDelete={(service) => void handleDelete(service)}
+      />
       <ServicesFormDrawer
         service={editing}
         isOpen={isDrawerOpen}
@@ -85,6 +84,6 @@ export function ServicesPage() {
         onSave={(input) => void handleSave(input)}
         onClose={() => setIsDrawerOpen(false)}
       />
-    </div>
+    </Wrapper>
   );
 }

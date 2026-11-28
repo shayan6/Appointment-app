@@ -1,6 +1,8 @@
-import { Button, Card, Flex, QRCode, Space, Typography } from 'antd';
+import { Button, Flex, QRCode, Space, Typography } from 'antd';
 import { DownloadOutlined, WhatsAppOutlined } from '@ant-design/icons';
+import { color } from '../../colors';
 import { bookingLink, whatsappShareLink } from '../../utils/booking-link';
+import { Wrapper } from './HomeBookingLink.styles';
 
 export interface HomeBookingLinkProps {
   slug: string;
@@ -23,16 +25,16 @@ export function HomeBookingLink({ slug, businessName }: HomeBookingLinkProps) {
   const link = bookingLink(slug);
 
   return (
-    <Card title="Your booking link">
+    <Wrapper title="Your booking link">
       <Flex gap={24} wrap align="center">
         <div id={QR_ID}>
-          <QRCode value={link} size={160} bgColor="#ffffff" errorLevel="M" />
+          <QRCode value={link} size={160} bgColor={color.white} errorLevel="M" />
         </div>
-        <Space orientation="vertical" size={12} style={{ minWidth: 0, flex: 1 }}>
+        <Space className="link-details" orientation="vertical" size={12}>
           <Typography.Text type="secondary">
             Share this link with customers, or print the QR code for your counter.
           </Typography.Text>
-          <Typography.Text copyable={{ text: link }} code style={{ fontSize: 15 }}>
+          <Typography.Text className="link-text" copyable={{ text: link }} code>
             {link}
           </Typography.Text>
           <Space wrap>
@@ -50,6 +52,6 @@ export function HomeBookingLink({ slug, businessName }: HomeBookingLinkProps) {
           </Space>
         </Space>
       </Flex>
-    </Card>
+    </Wrapper>
   );
 }

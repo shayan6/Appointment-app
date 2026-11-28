@@ -1,8 +1,9 @@
 import { Alert, Button, Card, Form, Input, Select } from 'antd';
 import type { BusinessProfile, UpdateBusinessRequest } from '@appt/shared';
 import { bookingLinkBase } from '../../utils/booking-link';
+import { Wrapper } from './BusinessForm.styles';
 
-interface BusinessFormValues {
+export interface BusinessFormValues {
   name: string;
   slug: string;
   timezone: string;
@@ -39,7 +40,7 @@ export function BusinessForm({ business, canBrand, isSaving, onSave }: BusinessF
   const slug = Form.useWatch('slug', form);
 
   return (
-    <Form<BusinessFormValues>
+    <Wrapper
       form={form}
       layout="vertical"
       requiredMark={false}
@@ -53,7 +54,6 @@ export function BusinessForm({ business, canBrand, isSaving, onSave }: BusinessF
       }}
       onFinish={handleFinish}
       disabled={isSaving}
-      style={{ maxWidth: 560 }}
     >
       <Card title="Business details">
         <Form.Item
@@ -76,16 +76,13 @@ export function BusinessForm({ business, canBrand, isSaving, onSave }: BusinessF
             },
           ]}
         >
-          <Input
-            prefix={<span style={{ color: 'rgba(0,0,0,0.45)' }}>{bookingLinkBase()}</span>}
-            maxLength={63}
-          />
+          <Input prefix={<span className="link-base">{bookingLinkBase()}</span>} maxLength={63} />
         </Form.Item>
         {slug && slug !== business.slug && (
           <Alert
+            className="link-warning"
             type="warning"
             showIcon
-            style={{ marginBottom: 24 }}
             title="Changing the link breaks links and QR codes you've already shared."
           />
         )}
@@ -120,6 +117,6 @@ export function BusinessForm({ business, canBrand, isSaving, onSave }: BusinessF
           Save
         </Button>
       </Card>
-    </Form>
+    </Wrapper>
   );
 }

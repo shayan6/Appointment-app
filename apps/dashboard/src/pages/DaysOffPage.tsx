@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App, Card } from 'antd';
+import { App } from 'antd';
 import type { BookingConflict, TimeOffEntry, TimeOffInput } from '@appt/shared';
 import { useAuth } from '../auth/useAuth';
 import { BookingConflicts } from '../components/BookingConflicts';
@@ -10,6 +10,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useApiData } from '../hooks/useApiData';
 import * as scheduleService from '../services/schedule.service';
 import { apiErrorMessage } from '../utils/api-errors';
+import { Wrapper } from './DaysOffPage.styles';
 
 /** Holidays and other closures, when customers can't book. */
 export function DaysOffPage() {
@@ -52,20 +53,18 @@ export function DaysOffPage() {
   if (state.status === 'error') return <LoadError onRetry={reload} />;
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <Wrapper>
       <PageHeader
         title="Days off"
         description="Holidays and closures. Customers can't book on these days."
       />
       <BookingConflicts conflicts={conflicts} timeZone={timeZone} />
       <DaysOffForm isSaving={isSaving} onAdd={handleAdd} />
-      <Card styles={{ body: { padding: 0 } }}>
-        <DaysOffTable
-          daysOff={state.status === 'ready' ? state.data : []}
-          isLoading={state.status === 'loading'}
-          onDelete={(timeOff) => void handleDelete(timeOff)}
-        />
-      </Card>
-    </div>
+      <DaysOffTable
+        daysOff={state.status === 'ready' ? state.data : []}
+        isLoading={state.status === 'loading'}
+        onDelete={(timeOff) => void handleDelete(timeOff)}
+      />
+    </Wrapper>
   );
 }

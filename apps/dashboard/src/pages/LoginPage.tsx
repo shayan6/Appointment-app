@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Card, Flex, Typography } from 'antd';
+import { Alert, Card, Typography } from 'antd';
 import { Navigate, useLocation } from 'react-router';
 import type { LoginRequest } from '@appt/shared';
 import { useAuth } from '../auth/useAuth';
 import { LoginForm } from '../components/login/LoginForm';
 import { loginErrorMessage } from '../utils/login-errors';
+import { Wrapper } from './LoginPage.styles';
 
 /** Where the owner was going before being sent to log in, if anywhere. */
 interface LoginLocationState {
@@ -33,9 +34,9 @@ export function LoginPage() {
   if (state.status === 'logged-in') return <Navigate to={from} replace />;
 
   return (
-    <Flex align="center" justify="center" style={{ minHeight: '100vh', padding: 16 }}>
-      <Card style={{ width: '100%', maxWidth: 400 }}>
-        <Typography.Title level={3} style={{ marginTop: 0 }}>
+    <Wrapper align="center" justify="center">
+      <Card className="login-card">
+        <Typography.Title level={3} className="login-title">
           Business dashboard
         </Typography.Title>
         <Typography.Paragraph type="secondary">
@@ -43,14 +44,14 @@ export function LoginPage() {
         </Typography.Paragraph>
         {state.status === 'logged-out' && state.reason === 'session-ended' && !error && (
           <Alert
+            className="session-ended"
             type="info"
             title="Your session has ended. Please log in again."
             showIcon
-            style={{ marginBottom: 24 }}
           />
         )}
         <LoginForm error={error} isSubmitting={isSubmitting} onSubmit={handleSubmit} />
       </Card>
-    </Flex>
+    </Wrapper>
   );
 }

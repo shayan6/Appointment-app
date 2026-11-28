@@ -13,6 +13,7 @@ import {
   toOpeningHoursRequest,
   type OpeningHoursFormDay,
 } from '../utils/opening-hours';
+import { Wrapper } from './OpeningHoursPage.styles';
 
 /** When customers can book, week by week. */
 export function OpeningHoursPage() {
@@ -47,15 +48,15 @@ export function OpeningHoursPage() {
   if (state.status === 'error') return <LoadError onRetry={reload} />;
   if (state.status === 'loading') {
     return (
-      <div style={{ maxWidth: 760 }}>
+      <Wrapper>
         {header}
         <Spin />
-      </div>
+      </Wrapper>
     );
   }
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <Wrapper>
       {header}
       <BookingConflicts conflicts={state.data.conflicts} timeZone={timeZone} />
       <OpeningHoursForm
@@ -63,6 +64,6 @@ export function OpeningHoursPage() {
         isSaving={isSaving}
         onSave={(days) => void handleSave(days)}
       />
-    </div>
+    </Wrapper>
   );
 }

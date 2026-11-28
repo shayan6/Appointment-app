@@ -2,6 +2,7 @@ import { Button, Popconfirm, Table, type TableProps } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import type { TimeOffEntry } from '@appt/shared';
 import { formatDate } from '../../utils/format';
+import { Wrapper } from './DaysOffTable.styles';
 
 export interface DaysOffTableProps {
   daysOff: TimeOffEntry[];
@@ -14,7 +15,7 @@ function describeDays(timeOff: TimeOffEntry): string {
   return `${formatDate(timeOff.startDate)} – ${formatDate(timeOff.endDate)}`;
 }
 
-/** Upcoming closures, soonest first. */
+/** Upcoming closures in a card, soonest first. */
 export function DaysOffTable({ daysOff, isLoading, onDelete }: DaysOffTableProps) {
   const columns: TableProps<TimeOffEntry>['columns'] = [
     { key: 'days', title: 'Closed', render: (_, timeOff) => describeDays(timeOff) },
@@ -37,13 +38,15 @@ export function DaysOffTable({ daysOff, isLoading, onDelete }: DaysOffTableProps
   ];
 
   return (
-    <Table<TimeOffEntry>
-      rowKey="id"
-      columns={columns}
-      dataSource={daysOff}
-      loading={isLoading}
-      pagination={false}
-      locale={{ emptyText: 'No days off planned.' }}
-    />
+    <Wrapper>
+      <Table<TimeOffEntry>
+        rowKey="id"
+        columns={columns}
+        dataSource={daysOff}
+        loading={isLoading}
+        pagination={false}
+        locale={{ emptyText: 'No days off planned.' }}
+      />
+    </Wrapper>
   );
 }

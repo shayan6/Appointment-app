@@ -1,6 +1,8 @@
-import { Flex, Result, Typography } from 'antd';
+import { Result } from 'antd';
 import { useAuth } from '../auth/useAuth';
 import { HomeBookingLink } from '../components/home/HomeBookingLink';
+import { PageHeader } from '../components/PageHeader';
+import { Wrapper } from './HomePage.styles';
 
 /** The first page after logging in. The day's schedule replaces most of it in D3. */
 export function HomePage() {
@@ -19,14 +21,9 @@ export function HomePage() {
   }
 
   return (
-    <Flex vertical gap={24} style={{ maxWidth: 720 }}>
-      <div>
-        <Typography.Title level={2} style={{ marginTop: 0 }}>
-          Welcome, {user.name}
-        </Typography.Title>
-        <Typography.Text type="secondary">{business.name}</Typography.Text>
-      </div>
+    <Wrapper>
+      <PageHeader title={`Welcome, ${user.name}`} description={business.name} />
       <HomeBookingLink slug={business.slug} businessName={business.name} />
-    </Flex>
+    </Wrapper>
   );
 }

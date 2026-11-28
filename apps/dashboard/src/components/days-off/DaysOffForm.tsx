@@ -1,6 +1,7 @@
-import { Button, Card, DatePicker, Form, Input } from 'antd';
+import { Button, DatePicker, Form, Input } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { TimeOffInput } from '@appt/shared';
+import { Wrapper } from './DaysOffForm.styles';
 
 interface DaysOffFormValues {
   dates: [Dayjs, Dayjs];
@@ -26,13 +27,12 @@ export function DaysOffForm({ isSaving, onAdd }: DaysOffFormProps) {
   const [form] = Form.useForm<DaysOffFormValues>();
 
   return (
-    <Card title="Add days off" style={{ marginBottom: 24 }}>
+    <Wrapper title="Add days off">
       <Form<DaysOffFormValues>
         form={form}
         layout="inline"
         onFinish={(values) => void handleFinish(values)}
         disabled={isSaving}
-        style={{ rowGap: 12 }}
       >
         <Form.Item name="dates" rules={[{ required: true, message: 'Choose the days.' }]}>
           <DatePicker.RangePicker
@@ -42,7 +42,11 @@ export function DaysOffForm({ isSaving, onAdd }: DaysOffFormProps) {
           />
         </Form.Item>
         <Form.Item name="reason">
-          <Input placeholder="Reason (optional), e.g. Eid" maxLength={200} style={{ width: 240 }} />
+          <Input
+            className="reason-input"
+            placeholder="Reason (optional), e.g. Eid"
+            maxLength={200}
+          />
         </Form.Item>
         <Form.Item>
           <Button type="primary" htmlType="submit" loading={isSaving}>
@@ -50,6 +54,6 @@ export function DaysOffForm({ isSaving, onAdd }: DaysOffFormProps) {
           </Button>
         </Form.Item>
       </Form>
-    </Card>
+    </Wrapper>
   );
 }
