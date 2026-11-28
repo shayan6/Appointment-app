@@ -55,9 +55,9 @@ apps/api/src
                         health, businesses, auth, services, schedule, slots,
                         bookings, features, reminders, messaging
   jobs/                 timer tasks (expire holds, send reminders)
-apps/booking/src        customer app: pages/, components/ (one folder per page), hooks/,
+apps/booking/src        customer app: pages/ and components/ (one folder per page in each), hooks/,
                         services/ (API calls), utils/, i18n/
-apps/dashboard/src      business app: same layout as the booking app (pages/, components/<page>/), from D1
+apps/dashboard/src      business app: same layout as the booking app (pages/<page>/, components/<page>/), from D1
 apps/*/test, packages/shared/test
                         tests, outside src/ (the API's split into unit/ and integration/)
 packages/shared/src     zod schemas, inferred types, error codes, feature keys

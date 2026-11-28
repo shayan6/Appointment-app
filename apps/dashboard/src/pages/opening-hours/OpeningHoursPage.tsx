@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { App, Spin } from 'antd';
-import { useAuth } from '../auth/useAuth';
-import { BookingConflicts } from '../components/BookingConflicts';
-import { LoadError } from '../components/LoadError';
-import { OpeningHoursForm } from '../components/opening-hours/OpeningHoursForm';
-import { PageHeader } from '../components/PageHeader';
-import { useApiData } from '../hooks/useApiData';
-import * as scheduleService from '../services/schedule.service';
-import { apiErrorMessage } from '../utils/api-errors';
+import { useAuth } from '../../auth/useAuth';
+import { UiBookingConflicts } from '../../components/ui/UiBookingConflicts';
+import { UiLoadError } from '../../components/ui/UiLoadError';
+import { OpeningHoursForm } from '../../components/opening-hours/OpeningHoursForm';
+import { UiPageHeader } from '../../components/ui/UiPageHeader';
+import { useApiData } from '../../hooks/useApiData';
+import * as scheduleService from '../../services/schedule.service';
+import { apiErrorMessage } from '../../utils/api-errors';
 import {
   toFormDays,
   toOpeningHoursRequest,
   type OpeningHoursFormDay,
-} from '../utils/opening-hours';
+} from '../../utils/opening-hours';
 import { Wrapper } from './OpeningHoursPage.styles';
 
 /** When customers can book, week by week. */
@@ -39,13 +39,13 @@ export function OpeningHoursPage() {
 
   const timeZone = auth.status === 'logged-in' ? (auth.me.business?.timezone ?? 'UTC') : 'UTC';
   const header = (
-    <PageHeader
+    <UiPageHeader
       title="Opening hours"
       description={`Customers can book within these hours, in your time zone (${timeZone}).`}
     />
   );
 
-  if (state.status === 'error') return <LoadError onRetry={reload} />;
+  if (state.status === 'error') return <UiLoadError onRetry={reload} />;
   if (state.status === 'loading') {
     return (
       <Wrapper>
@@ -58,7 +58,7 @@ export function OpeningHoursPage() {
   return (
     <Wrapper>
       {header}
-      <BookingConflicts conflicts={state.data.conflicts} timeZone={timeZone} />
+      <UiBookingConflicts conflicts={state.data.conflicts} timeZone={timeZone} />
       <OpeningHoursForm
         initialDays={toFormDays(state.data.days)}
         isSaving={isSaving}

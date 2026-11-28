@@ -4,7 +4,7 @@ import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../utils/booking-step
 import { CHANNEL_LABELS } from '../../utils/contact-details';
 import { formatList, formatPhone, isolate } from '../../utils/format';
 import { buildIcs, downloadFile } from '../../utils/ics';
-import { Button } from '../Button';
+import { UiButton } from '../ui/UiButton';
 import type { ChosenSlot } from './BookingDateTimeStep';
 import { BookingStepHeader } from './BookingStepHeader';
 import { BookingSummary } from './BookingSummary';
@@ -71,10 +71,10 @@ export function BookingDoneStep({
       <p className="text-neutral-700">{t('confirm.payBody')}</p>
 
       <div className="flex flex-col gap-2">
-        <Button onClick={handleAddToCalendar}>{t('done.addToCalendar')}</Button>
-        <Button variant="secondary" onClick={onBookAnother}>
+        <UiButton onClick={handleAddToCalendar}>{t('done.addToCalendar')}</UiButton>
+        <UiButton variant="secondary" onClick={onBookAnother}>
           {t('done.bookAnother')}
-        </Button>
+        </UiButton>
       </div>
     </section>
   );

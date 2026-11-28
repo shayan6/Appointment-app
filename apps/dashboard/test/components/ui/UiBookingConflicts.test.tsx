@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BookingConflicts } from '../../src/components/BookingConflicts';
-import { plain, render } from '../render';
+import { UiBookingConflicts } from '../../../src/components/ui/UiBookingConflicts';
+import { plain, render } from '../../render';
 
 const conflict = {
   appointmentId: '00000000-0000-4000-8000-000000000021',
@@ -11,9 +11,11 @@ const conflict = {
   serviceName: 'Haircut',
 };
 
-describe('BookingConflicts', () => {
+describe('UiBookingConflicts', () => {
   it('lists bookings outside the hours, in the business time zone', () => {
-    const html = plain(render(<BookingConflicts conflicts={[conflict]} timeZone="Asia/Karachi" />));
+    const html = plain(
+      render(<UiBookingConflicts conflicts={[conflict]} timeZone="Asia/Karachi" />),
+    );
     expect(html).toContain('1 booking is outside your opening hours');
     expect(html).toContain('Tue, 1 Dec, 10:00 am');
     expect(html).toContain('Ayesha Khan');
@@ -22,6 +24,6 @@ describe('BookingConflicts', () => {
   });
 
   it('shows nothing when every booking fits', () => {
-    expect(render(<BookingConflicts conflicts={[]} timeZone="Asia/Karachi" />)).toBe('');
+    expect(render(<UiBookingConflicts conflicts={[]} timeZone="Asia/Karachi" />)).toBe('');
   });
 });

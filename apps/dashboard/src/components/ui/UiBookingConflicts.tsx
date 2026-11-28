@@ -1,8 +1,8 @@
 import type { BookingConflict } from '@appt/shared';
-import { formatDateTime } from '../utils/format';
-import { Wrapper } from './BookingConflicts.styles';
+import { formatDateTime } from '../../utils/format';
+import { Wrapper } from './UiBookingConflicts.styles';
 
-export interface BookingConflictsProps {
+export interface UiBookingConflictsProps {
   conflicts: BookingConflict[];
   timeZone: string;
 }
@@ -11,7 +11,7 @@ export interface BookingConflictsProps {
  * Upcoming bookings that fall outside the opening hours or on a day off.
  * They stay booked; the owner decides whether to contact the customer or move them.
  */
-export function BookingConflicts({ conflicts, timeZone }: BookingConflictsProps) {
+export function UiBookingConflicts({ conflicts, timeZone }: UiBookingConflictsProps) {
   if (conflicts.length === 0) return null;
   const count = conflicts.length === 1 ? '1 booking is' : `${conflicts.length} bookings are`;
 

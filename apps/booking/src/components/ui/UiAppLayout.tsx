@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { LanguageSwitcher } from './LanguageSwitcher';
+import { UiLanguageSwitcher } from './UiLanguageSwitcher';
 
-export interface AppLayoutProps {
+export interface UiAppLayoutProps {
   /** Business name (or app name), shown in the header. Shown as entered, in any language. */
   title: string;
   logoUrl?: string | null;
@@ -11,7 +11,7 @@ export interface AppLayoutProps {
 }
 
 /** Mobile-first page frame: header with the business and language switcher, content, optional footer. */
-export function AppLayout({ title, logoUrl, children, footer }: AppLayoutProps) {
+export function UiAppLayout({ title, logoUrl, children, footer }: UiAppLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-neutral-50 text-neutral-900">
       <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white">
@@ -20,7 +20,7 @@ export function AppLayout({ title, logoUrl, children, footer }: AppLayoutProps) 
           <p className="min-w-0 flex-1 truncate text-start font-semibold">
             <bdi>{title}</bdi>
           </p>
-          <LanguageSwitcher />
+          <UiLanguageSwitcher />
         </div>
       </header>
 

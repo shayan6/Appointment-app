@@ -1,7 +1,7 @@
 import { Result } from 'antd';
-import { useAuth } from '../auth/useAuth';
-import { HomeBookingLink } from '../components/home/HomeBookingLink';
-import { PageHeader } from '../components/PageHeader';
+import { useAuth } from '../../auth/useAuth';
+import { HomeBookingLink } from '../../components/home/HomeBookingLink';
+import { UiPageHeader } from '../../components/ui/UiPageHeader';
 import { Wrapper } from './HomePage.styles';
 
 /** The first page after logging in. The day's schedule replaces most of it in D3. */
@@ -22,7 +22,7 @@ export function HomePage() {
 
   return (
     <Wrapper>
-      <PageHeader title={`Welcome, ${user.name}`} description={business.name} />
+      <UiPageHeader title={`Welcome, ${user.name}`} description={business.name} />
       <HomeBookingLink slug={business.slug} businessName={business.name} />
     </Wrapper>
   );

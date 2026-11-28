@@ -3,29 +3,29 @@ import enUS from 'antd/locale/en_US';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
-import { AppShell } from './components/AppShell';
-import { RequireAuth } from './components/RequireAuth';
-import { StyledThemeProvider } from './components/StyledThemeProvider';
-import { BusinessPage } from './pages/BusinessPage';
-import { DaysOffPage } from './pages/DaysOffPage';
-import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { OpeningHoursPage } from './pages/OpeningHoursPage';
-import { ServicesPage } from './pages/ServicesPage';
+import { UiAppShell } from './components/ui/UiAppShell';
+import { UiRequireAuth } from './components/ui/UiRequireAuth';
+import { UiStyledThemeProvider } from './components/ui/UiStyledThemeProvider';
+import { BusinessPage } from './pages/business/BusinessPage';
+import { DaysOffPage } from './pages/days-off/DaysOffPage';
+import { HomePage } from './pages/home/HomePage';
+import { LoginPage } from './pages/login/LoginPage';
+import { NotFoundPage } from './pages/not-found/NotFoundPage';
+import { OpeningHoursPage } from './pages/opening-hours/OpeningHoursPage';
+import { ServicesPage } from './pages/services/ServicesPage';
 import { theme } from './theme';
 
-/** The logged-in frame, wired to the session. RequireAuth makes sure there is one. */
+/** The logged-in frame, wired to the session. UiRequireAuth makes sure there is one. */
 function LoggedInShell() {
   const { state, logOut } = useAuth();
   if (state.status !== 'logged-in') return null;
-  return <AppShell me={state.me} onLogOut={() => void logOut()} />;
+  return <UiAppShell me={state.me} onLogOut={() => void logOut()} />;
 }
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
-    element: <RequireAuth />,
+    element: <UiRequireAuth />,
     children: [
       {
         element: <LoggedInShell />,
@@ -45,13 +45,13 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <ConfigProvider theme={theme} locale={enUS}>
-      <StyledThemeProvider>
+      <UiStyledThemeProvider>
         <AntApp>
           <AuthProvider>
             <RouterProvider router={router} />
           </AuthProvider>
         </AntApp>
-      </StyledThemeProvider>
+      </UiStyledThemeProvider>
     </ConfigProvider>
   );
 }

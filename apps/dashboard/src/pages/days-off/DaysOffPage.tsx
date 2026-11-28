@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { App } from 'antd';
 import type { BookingConflict, TimeOffEntry, TimeOffInput } from '@appt/shared';
-import { useAuth } from '../auth/useAuth';
-import { BookingConflicts } from '../components/BookingConflicts';
-import { DaysOffForm } from '../components/days-off/DaysOffForm';
-import { DaysOffTable } from '../components/days-off/DaysOffTable';
-import { LoadError } from '../components/LoadError';
-import { PageHeader } from '../components/PageHeader';
-import { useApiData } from '../hooks/useApiData';
-import * as scheduleService from '../services/schedule.service';
-import { apiErrorMessage } from '../utils/api-errors';
+import { useAuth } from '../../auth/useAuth';
+import { UiBookingConflicts } from '../../components/ui/UiBookingConflicts';
+import { DaysOffForm } from '../../components/days-off/DaysOffForm';
+import { DaysOffTable } from '../../components/days-off/DaysOffTable';
+import { UiLoadError } from '../../components/ui/UiLoadError';
+import { UiPageHeader } from '../../components/ui/UiPageHeader';
+import { useApiData } from '../../hooks/useApiData';
+import * as scheduleService from '../../services/schedule.service';
+import { apiErrorMessage } from '../../utils/api-errors';
 import { Wrapper } from './DaysOffPage.styles';
 
 /** Holidays and other closures, when customers can't book. */
@@ -50,15 +50,15 @@ export function DaysOffPage() {
 
   const timeZone = auth.status === 'logged-in' ? (auth.me.business?.timezone ?? 'UTC') : 'UTC';
 
-  if (state.status === 'error') return <LoadError onRetry={reload} />;
+  if (state.status === 'error') return <UiLoadError onRetry={reload} />;
 
   return (
     <Wrapper>
-      <PageHeader
+      <UiPageHeader
         title="Days off"
         description="Holidays and closures. Customers can't book on these days."
       />
-      <BookingConflicts conflicts={conflicts} timeZone={timeZone} />
+      <UiBookingConflicts conflicts={conflicts} timeZone={timeZone} />
       <DaysOffForm isSaving={isSaving} onAdd={handleAdd} />
       <DaysOffTable
         daysOff={state.status === 'ready' ? state.data : []}

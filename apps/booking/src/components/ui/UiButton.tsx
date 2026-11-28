@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface UiButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary';
 }
 
@@ -10,12 +10,12 @@ const variants = {
   secondary: 'border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100',
 };
 
-export function Button({
+export function UiButton({
   variant = 'primary',
   className = '',
   type = 'button',
   ...props
-}: ButtonProps) {
+}: UiButtonProps) {
   return (
     <button
       type={type}

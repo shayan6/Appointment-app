@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../utils/booking-steps';
 import { CHANNEL_LABELS, type ContactDetails } from '../../utils/contact-details';
 import { formatList, formatPhone } from '../../utils/format';
-import { Notice } from '../Notice';
+import { UiNotice } from '../ui/UiNotice';
 import type { ChosenSlot } from './BookingDateTimeStep';
 import { BookingStepHeader } from './BookingStepHeader';
 import { BookingSummary } from './BookingSummary';
@@ -75,7 +75,7 @@ export function BookingConfirmStep({
         <p className="mt-0.5">{t('confirm.payBody')}</p>
       </div>
 
-      {error && <Notice tone="error">{t(error)}</Notice>}
+      {error && <UiNotice tone="error">{t(error)}</UiNotice>}
     </section>
   );
 }

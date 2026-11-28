@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HomePage } from '../../src/pages/HomePage';
-import { ownerMe, render } from '../render';
+import { HomePage } from '../../../src/pages/home/HomePage';
+import { ownerMe, render } from '../../render';
 
 describe('HomePage', () => {
   it('welcomes the owner and shows their booking link', () => {

@@ -1,6 +1,6 @@
-import { useI18n } from '../i18n/useI18n';
+import { useI18n } from '../../i18n/useI18n';
 
-export function LoadingScreen() {
+export function UiLoadingScreen() {
   const { t } = useI18n();
 
   return (

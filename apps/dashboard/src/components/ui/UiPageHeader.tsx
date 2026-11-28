@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { Typography } from 'antd';
-import { Wrapper } from './PageHeader.styles';
+import { Wrapper } from './UiPageHeader.styles';
 
-export interface PageHeaderProps {
+export interface UiPageHeaderProps {
   title: string;
   description?: string;
   /** e.g. an "Add" button, on the right */
   extra?: ReactNode;
 }
 
-export function PageHeader({ title, description, extra }: PageHeaderProps) {
+export function UiPageHeader({ title, description, extra }: UiPageHeaderProps) {
   return (
     <Wrapper justify="space-between" align="flex-start" gap={16} wrap>
       <div>

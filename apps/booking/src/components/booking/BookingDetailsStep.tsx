@@ -10,7 +10,7 @@ import {
   type ContactField,
 } from '../../utils/contact-details';
 import { isolate } from '../../utils/format';
-import { TextField } from '../TextField';
+import { UiTextField } from '../ui/UiTextField';
 import type { ChosenSlot } from './BookingDateTimeStep';
 import { BookingStepHeader } from './BookingStepHeader';
 import { BookingSummary } from './BookingSummary';
@@ -97,7 +97,7 @@ export function BookingDetailsStep({
         onSubmit={handleSubmit}
         className="mt-5 flex flex-col gap-4"
       >
-        <TextField
+        <UiTextField
           id="details-name"
           label={t('details.name')}
           value={details.name}
@@ -106,7 +106,7 @@ export function BookingDetailsStep({
           maxLength={100}
           error={errorText('name')}
         />
-        <TextField
+        <UiTextField
           id="details-phone"
           type="tel"
           inputMode="tel"
@@ -145,7 +145,7 @@ export function BookingDetailsStep({
           </fieldset>
         )}
 
-        <TextField
+        <UiTextField
           id="details-notes"
           multiline
           label={t('details.notes')}

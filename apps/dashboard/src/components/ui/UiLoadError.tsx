@@ -1,11 +1,11 @@
 import { Button, Result } from 'antd';
 
-export interface LoadErrorProps {
+export interface UiLoadErrorProps {
   onRetry: () => void;
 }
 
 /** Shown in place of a page's content when its data couldn't be loaded. */
-export function LoadError({ onRetry }: LoadErrorProps) {
+export function UiLoadError({ onRetry }: UiLoadErrorProps) {
   return (
     <Result
       status="error"

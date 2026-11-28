@@ -183,7 +183,7 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 ### Styles and colours (dashboard)
 
 - **No inline styles.** No `style={…}`, and no antd `styles={…}` either. ESLint rejects both in the dashboard.
-- **One `Wrapper` per component**, in a file next to it: `AppShell.tsx` → `AppShell.styles.ts`, which exports only `Wrapper` (a named export, not `export default`).
+- **One `Wrapper` per component**, in a file next to it: `UiAppShell.tsx` → `UiAppShell.styles.ts`, which exports only `Wrapper` (a named export, not `export default`).
   - `Wrapper` is the component's root element itself, e.g. `styled(Card)` or `styled(Layout)`, so there's no extra `div`.
   - Styles for everything inside go in `Wrapper`, nested by class name (`.service-name`) or element (`p`, `ul`). Children get a `className`, not their own styled component.
   - Class names are kebab-case and specific to the component (`.app-header`, `.day-row`).
@@ -191,7 +191,7 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
   - Each colour family has shades from 100 (light) to 900 (dark): `teal` (brand), `green` (success), `red` (errors), `amber` (warnings), `gray` (text, borders, backgrounds).
   - No colour codes anywhere else; ESLint rejects `#…` and `rgb(…)` outside `colors.ts`.
   - Need a new colour? Add it to `colors.ts`, with its shades.
-- **Sizes from antd's tokens**, through the theme: `${({ theme }) => theme.marginLG}px` (24), `theme.padding` (16), `theme.fontSizeSM`, `theme.controlHeight`. `StyledThemeProvider` passes antd's tokens to styled-components, typed in `styled.d.ts`.
+- **Sizes from antd's tokens**, through the theme: `${({ theme }) => theme.marginLG}px` (24), `theme.padding` (16), `theme.fontSizeSM`, `theme.controlHeight`. `UiStyledThemeProvider` passes antd's tokens to styled-components, typed in `styled.d.ts`.
 - **Overriding antd:** a nested class (`.app-brand { margin: 0; }`) already outranks antd's own styles. Target antd's class names (`.ant-card-body`) only when no prop or token does the job, and say why in a comment.
 - **A form as the root:** keep its value type with `styled(Form<BusinessFormValues>)`, so `onFinish` still receives typed values.
 
@@ -236,10 +236,14 @@ Both apps use this layout. The examples are from the booking app; the dashboard'
 src/
   main.tsx              entry: renders <App />
   App.tsx               routes and app-wide providers
-  pages/                one file per page: BookingPage.tsx, HomePage.tsx
-  components/           components used on more than one page: AppLayout.tsx, Button.tsx, TextField.tsx
+  pages/                one folder per page, named like its components/ folder
+    booking/BookingPage.tsx
+    home/HomePage.tsx
+    days-off/DaysOffPage.tsx, DaysOffPage.styles.ts   the page and its Wrapper (dashboard)
+  components/
+    ui/                 shared components, used on more than one page, each named Ui…: UiButton.tsx, UiTextField.tsx
+      UiAppShell.tsx, UiAppShell.styles.ts   a component and its Wrapper (dashboard)
     booking/            components of BookingPage, each named Booking…: BookingDayStrip.tsx, BookingSummary.tsx
-    AppShell.styles.ts  the component's Wrapper, with all its styles (dashboard)
   hooks/                hooks: useBookingPage.ts, useSlots.ts
   services/             every API call, and nothing else
     api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
@@ -255,8 +259,9 @@ test/                   mirrors src/: utils/format.test.ts, components/booking/B
   components/booking/fixtures.ts   test data shared by the booking page's component tests
 ```
 
-- **Pages** (`pages/<Name>Page.tsx`) hold the page's state and connect its components. Keep markup in the components.
-- **A page's components** go in `components/<page>/`: the page's name without "Page", in kebab-case (`BookingPage` → `booking/`, a later `ManageBookingPage` → `manage-booking/`). Each component's file and name start with the page's name (`BookingDayStrip`, `ManageBookingCancelDialog`). A component used by more than one page goes directly in `components/`, without a prefix.
+- **Pages** (`pages/<page>/<Name>Page.tsx`) hold the page's state and connect its components. Keep markup in the components. Each page has its own folder, with the same kebab-case name as its `components/` folder (`DaysOffPage` → `pages/days-off/` and `components/days-off/`); the page's `.styles.ts`, if it has one, sits next to it.
+- **A page's components** go in `components/<page>/`: the page's name without "Page", in kebab-case (`BookingPage` → `booking/`, a later `ManageBookingPage` → `manage-booking/`). Each component's file and name start with the page's name (`BookingDayStrip`, `ManageBookingCancelDialog`).
+- **Shared components** (used on more than one page, or by the app's frame) go in `components/ui/`, and their file and name start with `Ui`: `UiButton`, `UiPageHeader`, `UiAppShell`. Their props types follow: `UiButtonProps`.
 - **API calls live in `services/`, never in components or pages.** A page's hook (e.g. `useBookingPage`) calls a function from `services/` and turns it into loading / ready / error state for the page.
 - **Helpers live in `utils/`**: pure functions with no React and no API calls (formatting, parsing, validation). Each has a test in `test/utils/`.
 

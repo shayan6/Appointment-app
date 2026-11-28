@@ -1,6 +1,6 @@
 import { Layout } from 'antd';
 import styled from 'styled-components';
-import { color } from '../colors';
+import { color } from '../../colors';
 
 /** The whole logged-in frame; styles for its parts are nested by class name. */
 export const Wrapper = styled(Layout)`

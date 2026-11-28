@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface NoticeProps {
+export interface UiNoticeProps {
   tone?: 'warning' | 'error';
   children: ReactNode;
 }
@@ -11,7 +11,7 @@ const tones = {
 };
 
 /** A short message in the flow of the page, read out by screen readers when it appears. */
-export function Notice({ tone = 'warning', children }: NoticeProps) {
+export function UiNotice({ tone = 'warning', children }: UiNoticeProps) {
   return (
     <p role="alert" className={`rounded-lg p-3 text-sm ${tones[tone]}`}>
       {children}

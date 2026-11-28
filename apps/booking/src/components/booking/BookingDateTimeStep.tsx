@@ -4,10 +4,10 @@ import { useSlots } from '../../hooks/useSlots';
 import type { MessageKey } from '../../i18n/messages';
 import { useI18n } from '../../i18n/useI18n';
 import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../utils/booking-steps';
-import { Button } from '../Button';
-import { LoadingScreen } from '../LoadingScreen';
-import { Notice } from '../Notice';
-import { StatusMessage } from '../StatusMessage';
+import { UiButton } from '../ui/UiButton';
+import { UiLoadingScreen } from '../ui/UiLoadingScreen';
+import { UiNotice } from '../ui/UiNotice';
+import { UiStatusMessage } from '../ui/UiStatusMessage';
 import { BookingDayStrip } from './BookingDayStrip';
 import { BookingStepHeader } from './BookingStepHeader';
 import { BookingSummary } from './BookingSummary';
@@ -99,7 +99,7 @@ export function BookingDateTimeStep({
     return (
       <section>
         {header}
-        <LoadingScreen />
+        <UiLoadingScreen />
       </section>
     );
   }
@@ -108,13 +108,13 @@ export function BookingDateTimeStep({
     return (
       <section>
         {header}
-        <StatusMessage
+        <UiStatusMessage
           title={t('error.title')}
           body={t('dateTime.loadError')}
           action={
-            <Button variant="secondary" onClick={reload}>
+            <UiButton variant="secondary" onClick={reload}>
               {t('common.retry')}
-            </Button>
+            </UiButton>
           }
         />
       </section>
@@ -124,9 +124,9 @@ export function BookingDateTimeStep({
   const summary = <BookingSummary service={service} timeZone={timeZone} />;
   const shownNotice = isJustTaken ? 'taken' : notice;
   const noticeMessage = shownNotice && (
-    <Notice tone={shownNotice === 'holdFailed' ? 'error' : 'warning'}>
+    <UiNotice tone={shownNotice === 'holdFailed' ? 'error' : 'warning'}>
       {t(NOTICE_MESSAGES[shownNotice])}
-    </Notice>
+    </UiNotice>
   );
 
   if (!days.some((day) => day.slots.some((slot) => slot.isAvailable))) {
@@ -137,7 +137,7 @@ export function BookingDateTimeStep({
           {summary}
         </div>
         {noticeMessage}
-        <StatusMessage title={t(STEP_TITLES.dateTime)} body={t('dateTime.noDays')} />
+        <UiStatusMessage title={t(STEP_TITLES.dateTime)} body={t('dateTime.noDays')} />
       </section>
     );
   }

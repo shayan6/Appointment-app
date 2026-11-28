@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Alert, Card, Typography } from 'antd';
 import { Navigate, useLocation } from 'react-router';
 import type { LoginRequest } from '@appt/shared';
-import { useAuth } from '../auth/useAuth';
-import { LoginForm } from '../components/login/LoginForm';
-import { loginErrorMessage } from '../utils/login-errors';
+import { useAuth } from '../../auth/useAuth';
+import { LoginForm } from '../../components/login/LoginForm';
+import { loginErrorMessage } from '../../utils/login-errors';
 import { Wrapper } from './LoginPage.styles';
 
 /** Where the owner was going before being sent to log in, if anywhere. */

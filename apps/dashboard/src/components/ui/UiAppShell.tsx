@@ -11,7 +11,7 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import type { MeResponse } from '@appt/shared';
-import { Wrapper } from './AppShell.styles';
+import { Wrapper } from './UiAppShell.styles';
 
 /** The side menu. Each phase adds its pages here (the schedule in D3). */
 const MENU_ITEMS: MenuProps['items'] = [
@@ -22,13 +22,13 @@ const MENU_ITEMS: MenuProps['items'] = [
   { key: '/business', icon: <ShopOutlined />, label: 'Business' },
 ];
 
-export interface AppShellProps {
+export interface UiAppShellProps {
   me: MeResponse;
   onLogOut: () => void;
 }
 
 /** The frame around every logged-in page: side menu, header with the business, and content. */
-export function AppShell({ me, onLogOut }: AppShellProps) {
+export function UiAppShell({ me, onLogOut }: UiAppShellProps) {
   const userMenu: MenuProps = {
     items: [{ key: 'logout', icon: <LogoutOutlined />, label: 'Log out' }],
     onClick: ({ key }) => {

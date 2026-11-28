@@ -1,7 +1,7 @@
 import type { PublicService } from '@appt/shared';
 import { useI18n } from '../../i18n/useI18n';
 import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../utils/booking-steps';
-import { StatusMessage } from '../StatusMessage';
+import { UiStatusMessage } from '../ui/UiStatusMessage';
 import { BookingServiceCard } from './BookingServiceCard';
 import { BookingStepHeader } from './BookingStepHeader';
 
@@ -21,7 +21,7 @@ export function BookingServiceStep({
   const title = t(STEP_TITLES.service);
 
   if (services.length === 0) {
-    return <StatusMessage title={title} body={t('service.none')} />;
+    return <UiStatusMessage title={title} body={t('service.none')} />;
   }
 
   return (

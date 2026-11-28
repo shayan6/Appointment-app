@@ -1,10 +1,10 @@
-import { useI18n } from '../i18n/useI18n';
-import { LANGUAGES, type Language } from '../i18n/languages';
+import { useI18n } from '../../i18n/useI18n';
+import { LANGUAGES, type Language } from '../../i18n/languages';
 
 const languageOrder = Object.keys(LANGUAGES) as Language[];
 
 /** English / اردو toggle. Each option is labelled in its own language. */
-export function LanguageSwitcher() {
+export function UiLanguageSwitcher() {
   const { language, setLanguage, t } = useI18n();
 
   return (

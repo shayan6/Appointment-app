@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { theme } from 'antd';
 import { ThemeProvider } from 'styled-components';
 
-export interface StyledThemeProviderProps {
+export interface UiStyledThemeProviderProps {
   children: ReactNode;
 }
 
@@ -10,7 +10,7 @@ export interface StyledThemeProviderProps {
  * Gives styled-components Ant Design's design tokens (colours, spacing, font sizes)
  * as their theme. Must sit inside antd's ConfigProvider.
  */
-export function StyledThemeProvider({ children }: StyledThemeProviderProps) {
+export function UiStyledThemeProvider({ children }: UiStyledThemeProviderProps) {
   const { token } = theme.useToken();
   return <ThemeProvider theme={token}>{children}</ThemeProvider>;
 }

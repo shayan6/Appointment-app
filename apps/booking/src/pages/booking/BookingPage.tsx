@@ -7,27 +7,27 @@ import {
   type HoldResponse,
 } from '@appt/shared';
 import { FeaturesProvider } from '@appt/shared/react';
-import { AppLayout } from '../components/AppLayout';
-import { BookingConfirmStep } from '../components/booking/BookingConfirmStep';
+import { UiAppLayout } from '../../components/ui/UiAppLayout';
+import { BookingConfirmStep } from '../../components/booking/BookingConfirmStep';
 import {
   BookingDateTimeStep,
   type ChosenSlot,
   type DateTimeNotice,
-} from '../components/booking/BookingDateTimeStep';
-import { DETAILS_FORM_ID, BookingDetailsStep } from '../components/booking/BookingDetailsStep';
-import { BookingDoneStep } from '../components/booking/BookingDoneStep';
-import { BookingHoldTimer } from '../components/booking/BookingHoldTimer';
-import { BookingServiceStep } from '../components/booking/BookingServiceStep';
-import { Button } from '../components/Button';
-import { LoadingScreen } from '../components/LoadingScreen';
-import { StatusMessage } from '../components/StatusMessage';
-import { useBookingPage } from '../hooks/useBookingPage';
-import type { MessageKey } from '../i18n/messages';
-import { useI18n } from '../i18n/useI18n';
-import { isApiError } from '../services/api-client';
-import { confirmBooking, holdTime, releaseHold } from '../services/booking.service';
-import type { BookingStep } from '../utils/booking-steps';
-import { emptyContactDetails, type ContactDetails } from '../utils/contact-details';
+} from '../../components/booking/BookingDateTimeStep';
+import { DETAILS_FORM_ID, BookingDetailsStep } from '../../components/booking/BookingDetailsStep';
+import { BookingDoneStep } from '../../components/booking/BookingDoneStep';
+import { BookingHoldTimer } from '../../components/booking/BookingHoldTimer';
+import { BookingServiceStep } from '../../components/booking/BookingServiceStep';
+import { UiButton } from '../../components/ui/UiButton';
+import { UiLoadingScreen } from '../../components/ui/UiLoadingScreen';
+import { UiStatusMessage } from '../../components/ui/UiStatusMessage';
+import { useBookingPage } from '../../hooks/useBookingPage';
+import type { MessageKey } from '../../i18n/messages';
+import { useI18n } from '../../i18n/useI18n';
+import { isApiError } from '../../services/api-client';
+import { confirmBooking, holdTime, releaseHold } from '../../services/booking.service';
+import type { BookingStep } from '../../utils/booking-steps';
+import { emptyContactDetails, type ContactDetails } from '../../utils/contact-details';
 
 export interface BookingPageProps {
   slug: string;
@@ -181,33 +181,33 @@ export function BookingPage({ slug }: BookingPageProps) {
 
   if (state.status === 'loading') {
     return (
-      <AppLayout title={t('app.title')}>
-        <LoadingScreen />
-      </AppLayout>
+      <UiAppLayout title={t('app.title')}>
+        <UiLoadingScreen />
+      </UiAppLayout>
     );
   }
 
   if (state.status === 'not-found') {
     return (
-      <AppLayout title={t('app.title')}>
-        <StatusMessage title={t('notFound.title')} body={t('notFound.body')} />
-      </AppLayout>
+      <UiAppLayout title={t('app.title')}>
+        <UiStatusMessage title={t('notFound.title')} body={t('notFound.body')} />
+      </UiAppLayout>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <AppLayout title={t('app.title')}>
-        <StatusMessage
+      <UiAppLayout title={t('app.title')}>
+        <UiStatusMessage
           title={t('error.title')}
           body={t('error.body')}
           action={
-            <Button variant="secondary" onClick={retry}>
+            <UiButton variant="secondary" onClick={retry}>
               {t('common.retry')}
-            </Button>
+            </UiButton>
           }
         />
-      </AppLayout>
+      </UiAppLayout>
     );
   }
 
@@ -226,9 +226,9 @@ export function BookingPage({ slug }: BookingPageProps) {
   );
   let footer =
     services.length > 0 ? (
-      <Button disabled={!selectedService} onClick={() => setStep('dateTime')}>
+      <UiButton disabled={!selectedService} onClick={() => setStep('dateTime')}>
         {t('common.continue')}
-      </Button>
+      </UiButton>
     ) : null;
 
   if (step === 'dateTime' && selectedService) {
@@ -248,9 +248,9 @@ export function BookingPage({ slug }: BookingPageProps) {
       />
     );
     footer = (
-      <Button disabled={!chosen || isBusy} onClick={handleHoldTime}>
+      <UiButton disabled={!chosen || isBusy} onClick={handleHoldTime}>
         {isBusy ? t('dateTime.reserving') : t('common.continue')}
-      </Button>
+      </UiButton>
     );
   }
 
@@ -270,9 +270,9 @@ export function BookingPage({ slug }: BookingPageProps) {
     footer = (
       <div className="flex flex-col gap-2">
         {holdTimer}
-        <Button type="submit" form={DETAILS_FORM_ID} disabled={isBusy}>
+        <UiButton type="submit" form={DETAILS_FORM_ID} disabled={isBusy}>
           {t('common.continue')}
-        </Button>
+        </UiButton>
       </div>
     );
   }
@@ -291,9 +291,9 @@ export function BookingPage({ slug }: BookingPageProps) {
     footer = (
       <div className="flex flex-col gap-2">
         {holdTimer}
-        <Button disabled={isBusy} onClick={handleConfirm}>
+        <UiButton disabled={isBusy} onClick={handleConfirm}>
           {isBusy ? t('confirm.submitting') : t('confirm.submit')}
-        </Button>
+        </UiButton>
       </div>
     );
   }
@@ -313,9 +313,13 @@ export function BookingPage({ slug }: BookingPageProps) {
 
   return (
     <FeaturesProvider features={features}>
-      <AppLayout title={business.name} logoUrl={showLogo ? business.logoUrl : null} footer={footer}>
+      <UiAppLayout
+        title={business.name}
+        logoUrl={showLogo ? business.logoUrl : null}
+        footer={footer}
+      >
         {content}
-      </AppLayout>
+      </UiAppLayout>
     </FeaturesProvider>
   );
 }

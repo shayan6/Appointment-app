@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 
-export interface TextFieldProps {
+export interface UiTextFieldProps {
   id: string;
   label: string;
   value: string;
@@ -19,7 +19,7 @@ export interface TextFieldProps {
 }
 
 /** A labelled text input with an optional hint and error, linked for screen readers. */
-export function TextField({
+export function UiTextField({
   id,
   label,
   value,
@@ -32,7 +32,7 @@ export function TextField({
   autoComplete,
   dir,
   maxLength,
-}: TextFieldProps) {
+}: UiTextFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;

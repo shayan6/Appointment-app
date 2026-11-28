@@ -57,9 +57,9 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 **Dashboard** ✅ done
 
 - **Ant Design 6** with `ConfigProvider` (theme tokens in `src/theme.ts`: teal like the booking app, 8 px radius; English locale) and antd's `App`. Tailwind is removed from the dashboard (`package.json`, lockfile entry, Vite config).
-- **react-router 8** (`createBrowserRouter`): `/login`, and everything else behind `RequireAuth`, inside `AppShell`.
-- **`AppShell`**: side menu (`Layout.Sider` + `Menu`, collapses on narrow screens), header with the business name, and the owner's name opening a `Dropdown` with "Log out". Each phase adds its pages to the menu.
-- **Login page** (`pages/LoginPage.tsx`, `components/login/LoginForm.tsx`): `Form` with email and password (marked for password managers), "Please enter…" checks, and the API's answer in an `Alert`: "Wrong email or password.", "Too many attempts…", or a connection message.
+- **react-router 8** (`createBrowserRouter`): `/login`, and everything else behind `UiRequireAuth`, inside `UiAppShell`.
+- **`UiAppShell`**: side menu (`Layout.Sider` + `Menu`, collapses on narrow screens), header with the business name, and the owner's name opening a `Dropdown` with "Log out". Each phase adds its pages to the menu.
+- **Login page** (`pages/login/LoginPage.tsx`, `components/login/LoginForm.tsx`): `Form` with email and password (marked for password managers), "Please enter…" checks, and the API's answer in an `Alert`: "Wrong email or password.", "Too many attempts…", or a connection message.
 - **Session state** in `src/auth/` (`AuthProvider`, `useAuth`): asks `/auth/me` once on start; a 401 from any later request means the session ended, and the owner goes to the login page with "Your session has ended. Please log in again." After logging in they return to the page they were on.
 - `FeaturesProvider` takes the features from `/auth/me`, so pages can use `useFeature` and `<FeatureGate>`.
 - **Home page**: welcome, the business name, and the booking link with a copy button (`VITE_BOOKING_URL` + `/b/<slug>`). A platform admin account sees a note instead. Unknown paths show a 404 inside the shell.

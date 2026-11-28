@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { App, Spin } from 'antd';
 import { FeatureKeys, type UpdateBusinessRequest } from '@appt/shared';
 import { useFeature } from '@appt/shared/react';
-import { useAuth } from '../auth/useAuth';
-import { BusinessForm } from '../components/business/BusinessForm';
-import { LoadError } from '../components/LoadError';
-import { PageHeader } from '../components/PageHeader';
-import { useApiData } from '../hooks/useApiData';
-import * as businessService from '../services/business.service';
-import { apiErrorMessage } from '../utils/api-errors';
+import { useAuth } from '../../auth/useAuth';
+import { BusinessForm } from '../../components/business/BusinessForm';
+import { UiLoadError } from '../../components/ui/UiLoadError';
+import { UiPageHeader } from '../../components/ui/UiPageHeader';
+import { useApiData } from '../../hooks/useApiData';
+import * as businessService from '../../services/business.service';
+import { apiErrorMessage } from '../../utils/api-errors';
 
 /** The business's own details, and its logo when custom branding is on. */
 export function BusinessPage() {
@@ -32,11 +32,11 @@ export function BusinessPage() {
   const { state, reload, setData } = useApiData((signal) => businessService.getBusiness(signal));
   const [isSaving, setIsSaving] = useState(false);
 
-  if (state.status === 'error') return <LoadError onRetry={reload} />;
+  if (state.status === 'error') return <UiLoadError onRetry={reload} />;
 
   return (
     <div>
-      <PageHeader title="Business" description="How your business appears to customers." />
+      <UiPageHeader title="Business" description="How your business appears to customers." />
       {state.status === 'loading' ? (
         <Spin />
       ) : (

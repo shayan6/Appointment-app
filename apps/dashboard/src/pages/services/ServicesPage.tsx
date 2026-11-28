@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { App, Button } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { OwnerService, ServiceInput } from '@appt/shared';
-import { LoadError } from '../components/LoadError';
-import { PageHeader } from '../components/PageHeader';
-import { ServicesFormDrawer } from '../components/services/ServicesFormDrawer';
-import { ServicesTable } from '../components/services/ServicesTable';
-import { useApiData } from '../hooks/useApiData';
-import * as servicesService from '../services/services.service';
-import { apiErrorMessage } from '../utils/api-errors';
+import { UiLoadError } from '../../components/ui/UiLoadError';
+import { UiPageHeader } from '../../components/ui/UiPageHeader';
+import { ServicesFormDrawer } from '../../components/services/ServicesFormDrawer';
+import { ServicesTable } from '../../components/services/ServicesTable';
+import { useApiData } from '../../hooks/useApiData';
+import * as servicesService from '../../services/services.service';
+import { apiErrorMessage } from '../../utils/api-errors';
 import { Wrapper } from './ServicesPage.styles';
 
 /** What customers can book: add, edit, hide and delete services. */
@@ -58,11 +58,11 @@ export function ServicesPage() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  if (state.status === 'error') return <LoadError onRetry={reload} />;
+  if (state.status === 'error') return <UiLoadError onRetry={reload} />;
 
   return (
     <Wrapper>
-      <PageHeader
+      <UiPageHeader
         title="Services"
         description="What customers can book, with how long it takes and the price."
         extra={

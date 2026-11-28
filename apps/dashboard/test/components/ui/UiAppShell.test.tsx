@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Route, Routes } from 'react-router';
-import { AppShell } from '../../src/components/AppShell';
-import { ownerMe, render } from '../render';
+import { UiAppShell } from '../../../src/components/ui/UiAppShell';
+import { ownerMe, render } from '../../render';
 
-describe('AppShell', () => {
+describe('UiAppShell', () => {
   it('shows the business, the owner, the menu and the page', () => {
     const html = render(
       <Routes>
-        <Route element={<AppShell me={ownerMe} onLogOut={() => {}} />}>
+        <Route element={<UiAppShell me={ownerMe} onLogOut={() => {}} />}>
           <Route index element={<p>Page content</p>} />
         </Route>
       </Routes>,
@@ -21,7 +21,7 @@ describe('AppShell', () => {
   it('says "Platform admin" for an account without a business', () => {
     const html = render(
       <Routes>
-        <Route element={<AppShell me={{ ...ownerMe, business: null }} onLogOut={() => {}} />}>
+        <Route element={<UiAppShell me={{ ...ownerMe, business: null }} onLogOut={() => {}} />}>
           <Route index element={<p />} />
         </Route>
       </Routes>,
