@@ -26,7 +26,7 @@ export function HomePage() {
         </Typography.Title>
         <Typography.Text type="secondary">{business.name}</Typography.Text>
       </div>
-      <HomeBookingLink slug={business.slug} />
+      <HomeBookingLink slug={business.slug} businessName={business.name} />
     </Flex>
   );
 }

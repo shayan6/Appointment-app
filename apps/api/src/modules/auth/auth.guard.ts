@@ -27,6 +27,18 @@ export function requireAuthContext(request: FastifyRequest): AuthContext {
   return request.auth;
 }
 
+/**
+ * The business of the logged-in owner, for routes that work on one business.
+ * A platform admin has none, and gets 403.
+ */
+export function requireBusinessId(request: FastifyRequest): string {
+  const { businessId } = requireAuthContext(request);
+  if (!businessId) {
+    throw new AppError(403, ErrorCodes.FORBIDDEN, 'This account has no business to manage');
+  }
+  return businessId;
+}
+
 export function sessionToken(request: FastifyRequest): string | undefined {
   return parseCookies(request.headers.cookie)[SESSION_COOKIE] || undefined;
 }

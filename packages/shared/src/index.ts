@@ -11,3 +11,4 @@ export * from './phone';
 export * from './reminders';
 export * from './booking';
 export * from './auth';
+export * from './setup';

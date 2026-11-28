@@ -26,6 +26,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  async function refresh() {
+    const me = await authService.getMe();
+    setState({ status: 'logged-in', me });
+  }
+
   const [state, setState] = useState<AuthState>({ status: 'loading' });
 
   useEffect(() => {
@@ -54,5 +59,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  return <AuthContext value={{ state, logIn, logOut }}>{children}</AuthContext>;
+  return <AuthContext value={{ state, logIn, logOut, refresh }}>{children}</AuthContext>;
 }

@@ -28,6 +28,7 @@ export function render(node: ReactNode, options: { me?: MeResponse; path?: strin
     state: options.me ? { status: 'logged-in', me: options.me } : { status: 'loading' },
     logIn: async () => {},
     logOut: async () => {},
+    refresh: async () => {},
   };
   return renderToStaticMarkup(
     <ConfigProvider>
@@ -36,4 +37,12 @@ export function render(node: ReactNode, options: { me?: MeResponse; path?: strin
       </AuthContext>
     </ConfigProvider>,
   );
+}
+
+// Non-breaking spaces that Intl puts in prices and times.
+const SPECIAL_SPACES = new RegExp(`[${String.fromCharCode(0xa0, 0x202f)}]`, 'g');
+
+/** Text with Intl's non-breaking spaces made plain, so tests can look for "Rs 1,500". */
+export function plain(text: string): string {
+  return text.replace(SPECIAL_SPACES, ' ');
 }

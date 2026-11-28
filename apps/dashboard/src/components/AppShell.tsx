@@ -1,11 +1,25 @@
 import { useState } from 'react';
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Typography, type MenuProps } from 'antd';
-import { HomeOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  HomeOutlined,
+  LogoutOutlined,
+  ShopOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import type { MeResponse } from '@appt/shared';
 
-/** The side menu. Each phase adds its pages here (services and hours in D2, the schedule in D3). */
-const MENU_ITEMS: MenuProps['items'] = [{ key: '/', icon: <HomeOutlined />, label: 'Home' }];
+/** The side menu. Each phase adds its pages here (the schedule in D3). */
+const MENU_ITEMS: MenuProps['items'] = [
+  { key: '/', icon: <HomeOutlined />, label: 'Home' },
+  { key: '/services', icon: <AppstoreOutlined />, label: 'Services' },
+  { key: '/opening-hours', icon: <ClockCircleOutlined />, label: 'Opening hours' },
+  { key: '/days-off', icon: <CloseCircleOutlined />, label: 'Days off' },
+  { key: '/business', icon: <ShopOutlined />, label: 'Business' },
+];
 
 export interface AppShellProps {
   me: MeResponse;

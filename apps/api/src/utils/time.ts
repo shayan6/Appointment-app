@@ -89,6 +89,22 @@ export function localDateOf(instant: Date, timeZone: string): LocalDate {
   return formatLocalDate(p.year, p.month, p.day);
 }
 
+/** The local date and minute of the day of an instant: 09:30 on 2026-12-01 → { date, minuteOfDay: 570 } */
+export function localDateTimeOf(
+  instant: Date,
+  timeZone: string,
+): { date: LocalDate; minuteOfDay: number } {
+  const p = zonedParts(instant, timeZone);
+  return { date: formatLocalDate(p.year, p.month, p.day), minuteOfDay: p.minuteOfDay };
+}
+
+/** "HH:MM" for a minute of the day: 570 → "09:30", 1440 → "24:00" */
+export function formatTimeOfDay(minuteOfDay: number): string {
+  const hours = Math.floor(minuteOfDay / 60);
+  const minutes = minuteOfDay % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 /** ISO weekday of a local date: 1 = Monday ... 7 = Sunday. */
 export function isoWeekday(date: LocalDate): number {
   const [year, month, day] = parseLocalDate(date);

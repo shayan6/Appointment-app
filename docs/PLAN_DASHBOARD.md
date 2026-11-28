@@ -68,29 +68,35 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 **Done when:** an owner created with the CLI can log in, sees their business name, and is logged out after the session expires. Tests cover wrong password, expired session, and that a session for business A can't read business B. ✅
 
-## D2: Business setup
+## D2: Business setup ✅ done
 
-**API**
+**API** (all behind login; the business always comes from the session)
 
-| Endpoint                                                                       | Purpose                                                                                  |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `GET /business`, `PUT /business`                                               | Name, slug, logo, time zone, address, contact phone                                      |
-| `GET /services`, `POST /services`, `PUT /services/:id`, `DELETE /services/:id` | Services with duration and price (deleting archives it if it has bookings)               |
-| `GET /opening-hours`, `PUT /opening-hours`                                     | Weekly opening hours: one or more intervals per day (gaps are breaks), saved as one unit |
-| `GET /time-off`, `POST /time-off`, `DELETE /time-off/:id`                      | Holidays and closures                                                                    |
+| Endpoint                                                                       | Purpose                                                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `GET /business`, `PUT /business`                                               | Name, booking-link slug, time zone, address, contact phone, and the logo (custom branding only)         |
+| `GET /services`, `POST /services`, `PUT /services/:id`, `DELETE /services/:id` | Services with duration and price, including hidden ones. Deleting one with bookings archives (hides) it |
+| `GET /opening-hours`, `PUT /opening-hours`                                     | The week as one unit: up to 4 ranges a day (gaps are breaks), `24:00` allowed for closing at midnight   |
+| `GET /time-off`, `POST /time-off`, `DELETE /time-off/:id`                      | Whole days off in the business's time zone (first and last day included), with an optional reason       |
 
-- Validation: durations in 5-minute steps, intervals on the same day don't overlap (the database also enforces this), time-off end after start, slug unique and URL-safe.
-- Changing hours or adding time off never cancels existing bookings automatically. The response lists bookings that now fall outside opening hours, so the owner can decide.
+- All dashboard routes are in one group behind `requireAuth`; `requireBusinessId` answers `403 FORBIDDEN` for a platform admin, who has no business. Another business's service or day off is a `404`.
+- Validation (contracts in `packages/shared/src/setup.ts`): durations 5–720 minutes in 5-minute steps, prices ≥ 0, ranges that don't overlap and close after they open, all seven days given once, the last day off not before the first, a slug that's URL-safe and free (`409 CONFLICT`), a known time zone, a logo link starting with `https://`.
+- **Bookings are never cancelled by a change.** Saving hours or adding days off returns the upcoming confirmed bookings that no longer fit (outside every range of their day, or inside a closure), and `GET /opening-hours` lists them too.
+- A logo needs `branding.custom`; otherwise `403 FEATURE_DISABLED`. Saving other details without the logo field leaves the logo alone. **Decision:** the logo is a link for now; uploading files needs storage, which comes with deployment (L1) or later.
 
 **Dashboard**
 
-- **Services:** `Table` of services; add/edit in a `Modal` or `Drawer` with a `Form` (`Input`, `InputNumber` for duration and price, `Switch` for active); delete behind `Popconfirm`.
-- **Opening hours:** one row per weekday with a `Switch` for open/closed and one or more `TimePicker.RangePicker` ranges (e.g. 09:00–13:00 and 14:00–18:00 for a lunch break), using `Form.List` to add and remove ranges; "copy Monday to all weekdays".
-- **Days off:** `Table` of closures; add with `DatePicker.RangePicker` and a reason.
-- **Booking link:** the public URL with `Typography.Text copyable`, a WhatsApp share button, and antd's `QRCode` component, downloadable as PNG for printing.
-- **Custom branding** settings (logo `Upload`, `ColorPicker`) shown only when `branding.custom` is on; the API rejects them otherwise.
+- Side menu: Home, Services, Opening hours, Days off, Business.
+- **Home:** the booking link with copy, **Share on WhatsApp** (opens WhatsApp with the link ready to send), and antd's `QRCode`, downloadable as a PNG for printing.
+- **Services:** `Table` (duration, price, shown or hidden), add and edit in a `Drawer` (`InputNumber` in 5-minute steps, price in rupees, `Switch` for showing on the booking page), delete behind `Popconfirm`; a service with bookings is hidden instead, and the owner is told so.
+- **Opening hours:** one row per weekday with a `Switch` and up to four `TimePicker.RangePicker` ranges (`Form.List`), "Copy Monday to all days", and a warning listing bookings outside the hours.
+- **Days off:** add with `DatePicker.RangePicker` (no past days) and a reason; a `Table` of upcoming closures with remove; the same warning for bookings inside new days off.
+- **Business:** name, booking link (with a warning that changing it breaks shared links and QR codes), time zone (searchable), address, phone, and the logo link when custom branding is on. After saving, the header and booking link update straight away.
+- `hooks/useApiData` loads a page's data with loading, error (with "Try again") and reload.
 
-**Done when:** a new business can be fully set up from the dashboard, and the booking app shows the changes straight away.
+**Tests:** 15 new in the API (every endpoint against real Postgres, including access, tenant isolation, validation, archive vs delete, slug conflicts, the branding gate, lunch breaks in the booking app's times, and bookings that no longer fit) and 13 new in the dashboard (form value conversions, formatting, error messages, sharing links, and the services table, conflicts warning, days-off table, business form and opening-hours form). Also checked in a browser, with the booking app alongside (26 checks): QR download and WhatsApp link, adding, hiding and deleting services, closing and reopening a day with the bookings warning, copying Monday to all days, adding and removing days off, renaming the business and changing its link, and customers seeing each change at once. The browser run caught a bug the unit tests missed (antd only submits fields that are on screen, so the weekday was lost), now fixed and covered by a test.
+
+**Done when:** a new business can be fully set up from the dashboard, and the booking app shows the changes straight away. ✅
 
 ## D3: Daily schedule and appointments
 

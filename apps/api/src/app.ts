@@ -6,10 +6,14 @@ import type { Knex } from './db/knex.js';
 import type { BusinessRow } from './db/tables.js';
 import { AppError } from './utils/errors.js';
 import type { AuthContext } from './modules/auth/auth.service.js';
+import { requireAuth } from './modules/auth/auth.guard.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { businessRoutes } from './modules/businesses/businesses.routes.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
+import { scheduleRoutes } from './modules/schedule/schedule.routes.js';
+import { serviceRoutes } from './modules/services/services.routes.js';
 
 declare module 'fastify' {
   // Module augmentation has to use `interface` (declaration merging).
@@ -100,5 +104,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(healthRoutes);
   await app.register(publicRoutes);
   await app.register(authRoutes);
+
+  // The dashboard: every route needs a login, and works on the logged-in owner's business.
+  await app.register(async (dashboard) => {
+    dashboard.addHook('preHandler', requireAuth);
+    await dashboard.register(businessRoutes);
+    await dashboard.register(serviceRoutes);
+    await dashboard.register(scheduleRoutes);
+  });
   return app;
 }

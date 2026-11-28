@@ -5,9 +5,13 @@ import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import { AppShell } from './components/AppShell';
 import { RequireAuth } from './components/RequireAuth';
+import { BusinessPage } from './pages/BusinessPage';
+import { DaysOffPage } from './pages/DaysOffPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { OpeningHoursPage } from './pages/OpeningHoursPage';
+import { ServicesPage } from './pages/ServicesPage';
 import { theme } from './theme';
 
 /** The logged-in frame, wired to the session. RequireAuth makes sure there is one. */
@@ -26,6 +30,10 @@ const router = createBrowserRouter([
         element: <LoggedInShell />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'services', element: <ServicesPage /> },
+          { path: 'opening-hours', element: <OpeningHoursPage /> },
+          { path: 'days-off', element: <DaysOffPage /> },
+          { path: 'business', element: <BusinessPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

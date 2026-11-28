@@ -31,6 +31,8 @@ export const ErrorCodes = {
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   /** No session, or it expired: log in again. */
   UNAUTHORIZED: 'UNAUTHORIZED',
+  /** Logged in, but this account can't do that (e.g. a platform admin on a business page). */
+  FORBIDDEN: 'FORBIDDEN',
   /** Something with that name already exists, e.g. a business slug or an email. */
   CONFLICT: 'CONFLICT',
   INTERNAL: 'INTERNAL_ERROR',

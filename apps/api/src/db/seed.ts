@@ -68,7 +68,10 @@ try {
   if (env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');
 
   // Start clean: deleting the business removes everything that belongs to it.
+  // Also the demo owner's business if it was renamed in the dashboard (its slug changed).
+  const demoOwner = await db('users').where({ email: OWNER_EMAIL }).first('businessId');
   await db('businesses').where({ slug: DEMO_SLUG }).delete();
+  if (demoOwner?.businessId) await db('businesses').where({ id: demoOwner.businessId }).delete();
 
   const [business] = await db('businesses')
     .insert({

@@ -1,9 +1,20 @@
 import { z } from 'zod';
-import { ErrorCodes, businessSlug, email } from '@appt/shared';
+import {
+  ErrorCodes,
+  FeatureKeys,
+  businessSlug,
+  email,
+  isTimeZone,
+  type BusinessProfile,
+  type updateBusinessRequest,
+} from '@appt/shared';
 import { isPgError, PG_UNIQUE_VIOLATION, type Knex } from '../../db/knex.js';
+import type { BusinessRow } from '../../db/tables.js';
 import { AppError } from '../../utils/errors.js';
 import { generateTemporaryPassword, hashPassword } from '../../utils/passwords.js';
 import { deleteUserSessions, findUserByEmail } from '../auth/auth.repository.js';
+import type { FeatureService } from '../features/features.service.js';
+import { findBusinessById } from './businesses.repository.js';
 
 export const DEFAULT_TIMEZONE = 'Asia/Karachi';
 
@@ -82,11 +93,66 @@ export async function resetPassword(
   return { temporaryPassword };
 }
 
-function isTimeZone(value: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: value });
-    return true;
-  } catch {
-    return false;
+/** The business as the owner sees and edits it. */
+export async function getBusinessProfile(db: Knex, businessId: string): Promise<BusinessProfile> {
+  const business = await findBusinessById(db, businessId);
+  if (!business) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Business not found');
+  return toProfile(business);
+}
+
+/**
+ * Saves the business's details. A new slug changes the booking link, so it must be free.
+ * A logo needs the custom branding feature.
+ */
+export async function updateBusiness(
+  db: Knex,
+  features: FeatureService,
+  businessId: string,
+  data: z.infer<typeof updateBusinessRequest>,
+): Promise<BusinessProfile> {
+  const current = await findBusinessById(db, businessId);
+  if (!current) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Business not found');
+
+  const changesLogo = data.logoUrl !== undefined && data.logoUrl !== current.logoUrl;
+  if (changesLogo) {
+    await features.assertFeatureEnabled(businessId, FeatureKeys.customBranding);
   }
+
+  try {
+    const [updated] = await db('businesses')
+      .where({ id: businessId })
+      .update({
+        name: data.name,
+        slug: data.slug,
+        timezone: data.timezone,
+        address: data.address,
+        phone: data.phone,
+        ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
+        updatedAt: new Date(),
+      })
+      .returning('*');
+    if (!updated) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Business not found');
+    return toProfile(updated);
+  } catch (err) {
+    if (isPgError(err, PG_UNIQUE_VIOLATION)) {
+      throw new AppError(
+        409,
+        ErrorCodes.CONFLICT,
+        `The link name "${data.slug}" is already used by another business`,
+      );
+    }
+    throw err;
+  }
+}
+
+function toProfile(business: BusinessRow): BusinessProfile {
+  return {
+    id: business.id,
+    slug: business.slug,
+    name: business.name,
+    timezone: business.timezone,
+    address: business.address,
+    phone: business.phone,
+    logoUrl: business.logoUrl,
+  };
 }
