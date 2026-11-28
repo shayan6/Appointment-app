@@ -3,7 +3,7 @@ import { Alert, Card, Typography } from 'antd';
 import { Navigate, useLocation } from 'react-router';
 import type { LoginRequest } from '@appt/shared';
 import { useAuth } from '../../auth/useAuth';
-import { LoginForm } from '../../components/login/LoginForm';
+import { LoginForm } from '../../components/login/form/LoginForm';
 import { loginErrorMessage } from '../../utils/login-errors';
 import { Wrapper } from './LoginPage.styles';
 

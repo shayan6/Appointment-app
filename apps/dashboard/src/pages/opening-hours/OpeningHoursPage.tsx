@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { App, Spin } from 'antd';
 import { useAuth } from '../../auth/useAuth';
-import { UiBookingConflicts } from '../../components/ui/UiBookingConflicts';
-import { UiLoadError } from '../../components/ui/UiLoadError';
-import { OpeningHoursForm } from '../../components/opening-hours/OpeningHoursForm';
-import { UiPageHeader } from '../../components/ui/UiPageHeader';
+import { UiBookingConflicts } from '../../components/ui/booking-conflicts/UiBookingConflicts';
+import { UiLoadError } from '../../components/ui/load-error/UiLoadError';
+import { OpeningHoursForm } from '../../components/opening-hours/form/OpeningHoursForm';
+import { UiPageHeader } from '../../components/ui/page-header/UiPageHeader';
 import { useApiData } from '../../hooks/useApiData';
 import * as scheduleService from '../../services/schedule.service';
 import { apiErrorMessage } from '../../utils/api-errors';

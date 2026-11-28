@@ -7,20 +7,23 @@ import {
   type HoldResponse,
 } from '@appt/shared';
 import { FeaturesProvider } from '@appt/shared/react';
-import { UiAppLayout } from '../../components/ui/UiAppLayout';
-import { BookingConfirmStep } from '../../components/booking/BookingConfirmStep';
+import { UiAppLayout } from '../../components/ui/app-layout/UiAppLayout';
+import { BookingConfirmStep } from '../../components/booking/confirm-step/BookingConfirmStep';
 import {
   BookingDateTimeStep,
   type ChosenSlot,
   type DateTimeNotice,
-} from '../../components/booking/BookingDateTimeStep';
-import { DETAILS_FORM_ID, BookingDetailsStep } from '../../components/booking/BookingDetailsStep';
-import { BookingDoneStep } from '../../components/booking/BookingDoneStep';
-import { BookingHoldTimer } from '../../components/booking/BookingHoldTimer';
-import { BookingServiceStep } from '../../components/booking/BookingServiceStep';
-import { UiButton } from '../../components/ui/UiButton';
-import { UiLoadingScreen } from '../../components/ui/UiLoadingScreen';
-import { UiStatusMessage } from '../../components/ui/UiStatusMessage';
+} from '../../components/booking/date-time-step/BookingDateTimeStep';
+import {
+  DETAILS_FORM_ID,
+  BookingDetailsStep,
+} from '../../components/booking/details-step/BookingDetailsStep';
+import { BookingDoneStep } from '../../components/booking/done-step/BookingDoneStep';
+import { BookingHoldTimer } from '../../components/booking/hold-timer/BookingHoldTimer';
+import { BookingServiceStep } from '../../components/booking/service-step/BookingServiceStep';
+import { UiButton } from '../../components/ui/button/UiButton';
+import { UiLoadingScreen } from '../../components/ui/loading-screen/UiLoadingScreen';
+import { UiStatusMessage } from '../../components/ui/status-message/UiStatusMessage';
 import { useBookingPage } from '../../hooks/useBookingPage';
 import type { MessageKey } from '../../i18n/messages';
 import { useI18n } from '../../i18n/useI18n';

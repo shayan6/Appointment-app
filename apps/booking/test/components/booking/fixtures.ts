@@ -1,5 +1,5 @@
 import type { PublicBusiness, PublicService, PublicSlot } from '@appt/shared';
-import type { ChosenSlot } from '../../../src/components/booking/BookingDateTimeStep';
+import type { ChosenSlot } from '../../../src/components/booking/date-time-step/BookingDateTimeStep';
 import type { ContactDetails } from '../../../src/utils/contact-details';
 
 /** Test data shared by the booking page's component tests. */

@@ -4,7 +4,7 @@ import { ConfigProvider } from 'antd';
 import { MemoryRouter } from 'react-router';
 import type { MeResponse } from '@appt/shared';
 import { AuthContext, type AuthContextValue } from '../src/auth/auth-context';
-import { UiStyledThemeProvider } from '../src/components/ui/UiStyledThemeProvider';
+import { UiStyledThemeProvider } from '../src/components/ui/styled-theme-provider/UiStyledThemeProvider';
 import { theme } from '../src/theme';
 
 /** An owner logged in to the demo business. */

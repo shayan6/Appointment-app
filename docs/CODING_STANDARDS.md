@@ -65,7 +65,7 @@ Name things after what they mean in the business, using the same words as the pr
 - Hooks: `useSomething.ts`.
 - Everything else: `kebab-case.ts` (`api-client.ts`, `make-migration.ts`).
 - Backend feature files: `<feature>.<role>.ts` (`appointments.routes.ts`, `appointments.service.ts`).
-- Components of one page: `components/<page>/<Page><Name>.tsx`, starting with the page's name (`components/booking/BookingDayStrip.tsx` exports `BookingDayStrip`). See [Folder structure](#folder-structure).
+- Components: each in its own folder, `components/<page>/<name>/<Page><Name>.tsx`, the folder named after the component without its prefix (`components/booking/day-strip/BookingDayStrip.tsx` exports `BookingDayStrip`; `components/ui/button/UiButton.tsx`). See [Folder structure](#folder-structure).
 - Tests: in a `test/` folder beside `src/`, never inside `src/`. A test mirrors the path and name of what it tests: `src/utils/format.ts` → `test/utils/format.test.ts`. In the API, `test/unit/` mirrors `src/` and `test/integration/` holds the tests that run against a real Postgres.
 
 ### Exports
@@ -183,7 +183,7 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 ### Styles and colours (dashboard)
 
 - **No inline styles.** No `style={…}`, and no antd `styles={…}` either. ESLint rejects both in the dashboard.
-- **One `Wrapper` per component**, in a file next to it: `UiAppShell.tsx` → `UiAppShell.styles.ts`, which exports only `Wrapper` (a named export, not `export default`).
+- **One `Wrapper` per component**, in a file next to it: `ui/app-shell/UiAppShell.tsx` → `ui/app-shell/UiAppShell.styles.ts`, which exports only `Wrapper` (a named export, not `export default`).
   - `Wrapper` is the component's root element itself, e.g. `styled(Card)` or `styled(Layout)`, so there's no extra `div`.
   - Styles for everything inside go in `Wrapper`, nested by class name (`.service-name`) or element (`p`, `ul`). Children get a `className`, not their own styled component.
   - Class names are kebab-case and specific to the component (`.app-header`, `.day-row`).
@@ -196,7 +196,7 @@ The dashboard uses Ant Design 6 (`antd`, `@ant-design/icons`). The booking app d
 - **A form as the root:** keep its value type with `styled(Form<BusinessFormValues>)`, so `onFinish` still receives typed values.
 
 ```ts
-// components/home/HomeBookingLink.styles.ts
+// components/home/booking-link/HomeBookingLink.styles.ts
 import { Card } from 'antd';
 import styled from 'styled-components';
 import { color } from '../../colors';
@@ -218,7 +218,7 @@ export const Wrapper = styled(Card)`
 ```
 
 ```tsx
-// components/home/HomeBookingLink.tsx
+// components/home/booking-link/HomeBookingLink.tsx
 <Wrapper title="Your booking link">
   <Space className="link-details" orientation="vertical">
     <Typography.Text className="link-text" code>
@@ -230,7 +230,7 @@ export const Wrapper = styled(Card)`
 
 ### Folder structure
 
-Both apps use this layout. The examples are from the booking app; the dashboard's pages (`LoginPage`, `SchedulePage`, …) get their own folders the same way (`components/schedule/ScheduleDayTable.tsx`).
+Both apps use this layout. The examples are from the booking app; the dashboard's pages (`LoginPage`, `SchedulePage`, …) get their own folders the same way (`components/schedule/day-table/ScheduleDayTable.tsx`).
 
 ```
 src/
@@ -241,9 +241,12 @@ src/
     home/HomePage.tsx
     days-off/DaysOffPage.tsx, DaysOffPage.styles.ts   the page and its Wrapper (dashboard)
   components/
-    ui/                 shared components, used on more than one page, each named Ui…: UiButton.tsx, UiTextField.tsx
-      UiAppShell.tsx, UiAppShell.styles.ts   a component and its Wrapper (dashboard)
-    booking/            components of BookingPage, each named Booking…: BookingDayStrip.tsx, BookingSummary.tsx
+    ui/                 shared components, used on more than one page, each named Ui…
+      button/UiButton.tsx
+      app-shell/UiAppShell.tsx, UiAppShell.styles.ts   a component and its Wrapper (dashboard)
+    booking/            components of BookingPage, each named Booking…
+      day-strip/BookingDayStrip.tsx
+      summary/BookingSummary.tsx
   hooks/                hooks: useBookingPage.ts, useSlots.ts
   services/             every API call, and nothing else
     api-client.ts         the base request function: URL, cookies, error handling, Zod parsing
@@ -254,13 +257,14 @@ src/
   colors.ts             every colour, in shades 100–900 (dashboard only)
   theme.ts              Ant Design theme tokens, built from colors.ts (dashboard only)
   styled.d.ts           types the styled-components theme as antd's tokens (dashboard only)
-test/                   mirrors src/: utils/format.test.ts, components/booking/BookingDayStrip.test.tsx
+test/                   mirrors src/: utils/format.test.ts, components/booking/day-strip/BookingDayStrip.test.tsx
   render.tsx            renders a component in English or Urdu for a test
   components/booking/fixtures.ts   test data shared by the booking page's component tests
 ```
 
 - **Pages** (`pages/<page>/<Name>Page.tsx`) hold the page's state and connect its components. Keep markup in the components. Each page has its own folder, with the same kebab-case name as its `components/` folder (`DaysOffPage` → `pages/days-off/` and `components/days-off/`); the page's `.styles.ts`, if it has one, sits next to it.
 - **A page's components** go in `components/<page>/`: the page's name without "Page", in kebab-case (`BookingPage` → `booking/`, a later `ManageBookingPage` → `manage-booking/`). Each component's file and name start with the page's name (`BookingDayStrip`, `ManageBookingCancelDialog`).
+- **Every component has its own folder** inside its group, named after the component without its prefix, in kebab-case: `BookingDayStrip` → `booking/day-strip/`, `ServicesFormDrawer` → `services/form-drawer/`, `UiAppShell` → `ui/app-shell/`. The folder holds only the component and, in the dashboard, its `.styles.ts`. Its test goes in the same folder under `test/`.
 - **Shared components** (used on more than one page, or by the app's frame) go in `components/ui/`, and their file and name start with `Ui`: `UiButton`, `UiPageHeader`, `UiAppShell`. Their props types follow: `UiButtonProps`.
 - **API calls live in `services/`, never in components or pages.** A page's hook (e.g. `useBookingPage`) calls a function from `services/` and turns it into loading / ready / error state for the page.
 - **Helpers live in `utils/`**: pure functions with no React and no API calls (formatting, parsing, validation). Each has a test in `test/utils/`.
