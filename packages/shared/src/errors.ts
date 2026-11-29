@@ -21,6 +21,8 @@ export const ErrorCodes = {
   SLOT_TAKEN: 'SLOT_TAKEN',
   /** The 10-minute hold ran out before the customer confirmed. */
   HOLD_EXPIRED: 'HOLD_EXPIRED',
+  /** Too close to the appointment for the customer to change it; they call the business instead. */
+  CHANGE_TOO_LATE: 'CHANGE_TOO_LATE',
   /** e.g. completing a cancelled appointment. */
   INVALID_STATUS_CHANGE: 'INVALID_STATUS_CHANGE',
   /** The business doesn't have this feature (feature flags). */

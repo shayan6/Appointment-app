@@ -21,6 +21,7 @@ import {
 import { BookingDoneStep } from '../../components/booking/done-step/BookingDoneStep';
 import { BookingHoldTimer } from '../../components/booking/hold-timer/BookingHoldTimer';
 import { BookingServiceStep } from '../../components/booking/service-step/BookingServiceStep';
+import { BookingStepHeader } from '../../components/booking/step-header/BookingStepHeader';
 import { UiButton } from '../../components/ui/button/UiButton';
 import { UiLoadingScreen } from '../../components/ui/loading-screen/UiLoadingScreen';
 import { UiStatusMessage } from '../../components/ui/status-message/UiStatusMessage';
@@ -28,8 +29,13 @@ import { useBookingPage } from '../../hooks/useBookingPage';
 import type { MessageKey } from '../../i18n/messages';
 import { useI18n } from '../../i18n/useI18n';
 import { isApiError } from '../../services/api-client';
-import { confirmBooking, holdTime, releaseHold } from '../../services/booking.service';
-import type { BookingStep } from '../../utils/booking-steps';
+import { confirmBooking, getSlots, holdTime, releaseHold } from '../../services/booking.service';
+import {
+  BOOKING_STEPS,
+  STEP_TITLES,
+  stepNumber,
+  type BookingStep,
+} from '../../utils/booking-steps';
 import { emptyContactDetails, type ContactDetails } from '../../utils/contact-details';
 
 export interface BookingPageProps {
@@ -238,7 +244,17 @@ export function BookingPage({ slug }: BookingPageProps) {
     content = (
       <BookingDateTimeStep
         key={selectedService.id}
-        slug={slug}
+        loadSlots={(signal) => getSlots(slug, selectedService.id, signal)}
+        slotsKey={`${slug}:${selectedService.id}`}
+        header={
+          <BookingStepHeader
+            current={stepNumber('dateTime')}
+            total={BOOKING_STEPS.length}
+            title={t(STEP_TITLES.dateTime)}
+            hint={t('dateTime.hint')}
+            onBack={() => setStep('service')}
+          />
+        }
         service={selectedService}
         timeZone={business.timezone}
         selectedDate={selectedDate}
@@ -247,7 +263,6 @@ export function BookingPage({ slug }: BookingPageProps) {
         refreshKey={slotsRefreshKey}
         onSelectDate={setSelectedDate}
         onChoose={handleChooseTime}
-        onBack={() => setStep('service')}
       />
     );
     footer = (

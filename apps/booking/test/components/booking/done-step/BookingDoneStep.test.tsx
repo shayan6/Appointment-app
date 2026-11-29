@@ -32,7 +32,14 @@ describe('BookingDoneStep', () => {
     expect(html).toContain('K7P-4QX');
     expect(html).toContain('remind you the day before by WhatsApp on 0300 1234567');
     expect(html).toContain('Add to calendar');
-    expect(html).not.toContain('secret');
+  });
+
+  it('gives the customer their link to change or cancel', () => {
+    const html = renderInLanguage('en', doneStep());
+    expect(html).toContain('Change or cancel');
+    expect(html).toContain('until 2 hours before');
+    expect(html).toContain('/m/K7P-4QX?t=secret');
+    expect(html).toContain('Copy link');
   });
 
   it('asks the customer to note the time when there is no reminder, in Urdu too', () => {

@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react';
-import type { PublicService, PublicSlot } from '@appt/shared';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { PublicService, PublicSlot, SlotsResponse } from '@appt/shared';
 import { useSlots } from '../../../hooks/useSlots';
 import type { MessageKey } from '../../../i18n/messages';
 import { useI18n } from '../../../i18n/useI18n';
-import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../../utils/booking-steps';
+import { STEP_TITLES } from '../../../utils/booking-steps';
 import { UiButton } from '../../ui/button/UiButton';
 import { UiLoadingScreen } from '../../ui/loading-screen/UiLoadingScreen';
 import { UiNotice } from '../../ui/notice/UiNotice';
 import { UiStatusMessage } from '../../ui/status-message/UiStatusMessage';
 import { BookingDayStrip } from '../day-strip/BookingDayStrip';
-import { BookingStepHeader } from '../step-header/BookingStepHeader';
 import { BookingSummary } from '../summary/BookingSummary';
 import { BookingTimeSlots } from '../time-slots/BookingTimeSlots';
 
@@ -29,7 +28,12 @@ const NOTICE_MESSAGES: Record<DateTimeNotice, MessageKey> = {
 };
 
 export interface BookingDateTimeStepProps {
-  slug: string;
+  /** Loads the free times: a business's service when booking, or where a booking can move to */
+  loadSlots: (signal: AbortSignal) => Promise<SlotsResponse>;
+  /** Changes when `loadSlots` asks for different times, e.g. the service's id */
+  slotsKey: string;
+  /** The step's heading (with progress and Back when booking) */
+  header: ReactNode;
   service: PublicService;
   timeZone: string;
   selectedDate: string | null;
@@ -39,12 +43,13 @@ export interface BookingDateTimeStepProps {
   refreshKey: number;
   onSelectDate: (date: string) => void;
   onChoose: (chosen: ChosenSlot | null) => void;
-  onBack: () => void;
 }
 
-/** Step 2 of 5: a day from the next 7, then a free time on that day. */
+/** A day from the next 7, then a free time on that day: step 2 of booking, and moving a booking. */
 export function BookingDateTimeStep({
-  slug,
+  loadSlots,
+  slotsKey,
+  header,
   service,
   timeZone,
   selectedDate,
@@ -53,7 +58,6 @@ export function BookingDateTimeStep({
   refreshKey,
   onSelectDate,
   onChoose,
-  onBack,
 }: BookingDateTimeStepProps) {
   const { t } = useI18n();
   const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -63,7 +67,7 @@ export function BookingDateTimeStep({
     onChoose({ date, slot });
   }
 
-  const { state, reload } = useSlots(slug, service.id, refreshKey);
+  const { state, reload } = useSlots(loadSlots, slotsKey, refreshKey);
   const [isJustTaken, setIsJustTaken] = useState(false);
 
   const days = state.status === 'ready' ? state.data.days : [];
@@ -84,16 +88,6 @@ export function BookingDateTimeStep({
       onChoose(null);
     }
   }, [chosenNowTaken, onChoose]);
-
-  const header = (
-    <BookingStepHeader
-      current={stepNumber('dateTime')}
-      total={BOOKING_STEPS.length}
-      title={t(STEP_TITLES.dateTime)}
-      hint={t('dateTime.hint')}
-      onBack={onBack}
-    />
-  );
 
   if (state.status === 'loading') {
     return (

@@ -13,7 +13,7 @@ The business owner's side is in [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md). The sh
 | B1    | Open a business's booking link and see its services                            | 1     |
 | B2    | Pick a date and a free time                                                    | 1     |
 | B3    | Enter their details, confirm, and get a booking reference                      | 1.5   |
-| B4    | View, cancel or reschedule their booking from a link                           | 1     |
+| B4 ✅ | View, cancel or reschedule their booking from a link                           | 1     |
 | B5    | Get a WhatsApp/SMS confirmation and a reminder the day before, and reply to it | 2.5   |
 | B6    | Get an automated Urdu voice-call reminder (clients with the feature)           | 2     |
 
@@ -43,7 +43,7 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 **Decisions:**
 
-- **No router yet.** There's one route (`/b/:slug`), and the steps are state inside `BookingPage`, which also keeps earlier choices when going back. A router comes with the manage-booking page in B4, which adds a second route.
+- **No router yet.** There's one route (`/b/:slug`), and the steps are state inside `BookingPage`, which also keeps earlier choices when going back. **Decision in B4:** still none; `App.tsx` picks between the two pages (`/b/:slug` and `/m/:ref`) by path.
 - **WhatsApp link previews** (business name and logo in the preview) need tags in server-rendered HTML, which this single-page app doesn't have. Deferred to L1: the API can serve a tiny HTML page with those tags for `/b/:slug`.
 - **Custom colours** wait until the dashboard can set them (D2); the logo is shown already when `branding.custom` is on.
 - **Urdu texts** were written by Claude; have a native speaker review them before launch.
@@ -114,25 +114,34 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 **Done when:** a full booking works on a phone; two people booking the same time gives one booking and one "just taken" message; a hand-crafted request for a disabled channel is refused. ✅
 
-## B4: Manage a booking
+## B4: Manage a booking ✅ done
 
-**API**
+**API** (no login: the link's secret token is the key)
 
-| Endpoint                                       | Purpose                                                |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `GET /public/bookings/:ref?token=`             | Booking details (token required)                       |
-| `POST /public/bookings/:ref/cancel?token=`     | Cancel                                                 |
-| `POST /public/bookings/:ref/reschedule?token=` | Move to another free slot (hold + confirm in one step) |
+| Endpoint                                       | Purpose                                                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `GET /public/bookings/:ref?token=`             | The booking, the business, and until when the customer can change it        |
+| `GET /public/bookings/:ref/slots?token=`       | Free times to move to, with the booking's own time counted as free          |
+| `POST /public/bookings/:ref/cancel?token=`     | Cancel                                                                      |
+| `POST /public/bookings/:ref/reschedule?token=` | Move to another free time in one step (no hold needed: the booking is kept) |
 
-- Wrong or missing token → `404`, never a hint that the reference exists.
-- A cut-off before the appointment for customer changes (e.g. 2 hours; a business setting later). After that, the page says to call the business.
-- Changes update the dashboard immediately, and move or remove reminders.
+- **Every failure is the same `404 Booking not found`**: unknown reference, wrong or missing token, or a booking made in the dashboard (which has no link until B5). Tokens are compared as hashes in constant time. All four routes are rate-limited per IP (120 per 10 minutes, plenty for a customer, too few to guess links).
+- References are accepted however they're typed (`k7p 4qx`).
+- **Cut-off: 2 hours before** (`CUSTOMER_CHANGE_CUTOFF_MINUTES` in `@appt/shared`). After that, cancel and reschedule are `409 CHANGE_TOO_LATE`, and the page says to call the business. Moving keeps the customers' hour of notice, like a new booking. A business setting can come later.
+- Same booking service as the booking app and the dashboard, so the double-booking guard applies, and every change is in the history as done by the customer; the dashboard shows "Moved … by the customer" and "Cancelled by the customer" at once.
+- Cancelling cancels any scheduled reminders. **Still to do in B5:** move reminders with a rescheduled booking, and message the business or customer about changes.
 
 **Booking app**
 
-- **My booking** page: details, cancel (with confirmation), and reschedule (reusing the date & time step).
+- **Manage link** `/m/<ref>?t=<token>`, short because it will go out by SMS. Shown on the confirmation with "Copy link" and the 2-hour rule, and added to the calendar file.
+- **My booking** page: status, service, date and time, reference, name and number, reminders, address, a call link, and "You can change or cancel online until …". After the cut-off it says to call the business; once passed or cancelled it says so, and a cancelled booking offers "Book another time".
+- **Cancel** asks first ("Your time will be given to someone else"), with "Keep my booking" to go back.
+- **Change time** reuses the date and time step (now given its free times and heading by the page, so booking and moving share it). The current time stays booked until the new one is confirmed. If someone takes the chosen time meanwhile, the customer is told and the times refresh.
+- English and Urdu throughout.
 
-**Done when:** a customer can cancel and reschedule from the link, and the change shows in the dashboard.
+**Tests:** 11 new in the API (details, typed references, the same 404 for every bad link, cancel and its history, reschedule onto free, taken and closed times, own-time slots, the cut-off and the hour of notice, the rate limit) and 11 new in the booking app (manage links, the confirmation's link, the My booking details for upcoming, too-late, passed and cancelled bookings, the cancel question, Urdu). Also checked in a browser at phone size with the dashboard alongside (25 checks): book, open the link, move (including a time taken meanwhile), see it in the dashboard's history, keep and then cancel, a wrong link, the cut-off with the call link, and Urdu.
+
+**Done when:** a customer can cancel and reschedule from the link, and the change shows in the dashboard. ✅
 
 ## B5: WhatsApp and SMS messages
 

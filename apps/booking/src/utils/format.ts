@@ -89,3 +89,27 @@ export function formatCountdown(totalSeconds: number): string {
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** The calendar date ("2026-12-01") of an instant at the business, whatever the device is set to. */
+export function localDateOf(isoInstant: string, timeZone: string): string {
+  // en-CA writes dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(isoInstant));
+}
+
+/** "Monday, 30 November, 10:00 am" at the business, for a sentence like "until …". */
+export function formatWhen(
+  isoInstant: string,
+  locale: string,
+  timeZone: string,
+  t: Translate,
+): string {
+  return t('summary.when', {
+    date: formatDate(localDateOf(isoInstant, timeZone), locale, 'long'),
+    time: isolate(formatTime(isoInstant, locale, timeZone)),
+  });
+}

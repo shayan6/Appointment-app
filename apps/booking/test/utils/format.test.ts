@@ -9,6 +9,7 @@ import {
   formatPrice,
   formatTime,
   isolate,
+  localDateOf,
 } from '../../src/utils/format';
 
 function en(key: MessageKey, params?: MessageParams) {
@@ -94,5 +95,12 @@ describe('formatList', () => {
   it('joins items in the language of the page', () => {
     expect(formatList(['WhatsApp', 'SMS'], 'en-PK')).toBe('WhatsApp and SMS');
     expect(formatList(['WhatsApp'], 'en-PK')).toBe('WhatsApp');
+  });
+});
+
+describe('dates at the business', () => {
+  it('finds the business date of an instant, whatever the device is set to', () => {
+    // 20:00 UTC on 29 Nov is already 30 Nov in Karachi.
+    expect(localDateOf('2026-11-29T20:00:00.000Z', 'Asia/Karachi')).toBe('2026-11-30');
   });
 });

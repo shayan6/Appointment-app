@@ -13,6 +13,7 @@ import { businessRoutes } from './modules/businesses/businesses.routes.js';
 import { customerRoutes } from './modules/customers/customers.routes.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { myBookingRoutes } from './modules/my-booking/my-booking.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.js';
 import { serviceRoutes } from './modules/services/services.routes.js';
@@ -105,6 +106,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(healthRoutes);
   await app.register(publicRoutes);
+  await app.register(myBookingRoutes);
   await app.register(authRoutes);
 
   // The dashboard: every route needs a login, and works on the logged-in owner's business.

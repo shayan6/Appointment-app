@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 
 export interface UiNoticeProps {
-  tone?: 'warning' | 'error';
+  tone?: 'warning' | 'error' | 'success';
   children: ReactNode;
 }
 
 const tones = {
   warning: 'bg-amber-50 text-amber-900',
   error: 'bg-red-50 text-red-900',
+  success: 'bg-green-50 text-green-900',
 };
 
 /** A short message in the flow of the page, read out by screen readers when it appears. */

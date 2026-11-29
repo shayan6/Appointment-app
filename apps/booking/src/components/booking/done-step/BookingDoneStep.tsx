@@ -1,5 +1,12 @@
-import type { ConfirmResponse, PublicBusiness, PublicService } from '@appt/shared';
+import { useState } from 'react';
+import {
+  CUSTOMER_CHANGE_CUTOFF_MINUTES,
+  type ConfirmResponse,
+  type PublicBusiness,
+  type PublicService,
+} from '@appt/shared';
 import { useI18n } from '../../../i18n/useI18n';
+import { buildManageLink } from '../../../utils/booking-link';
 import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../../utils/booking-steps';
 import { CHANNEL_LABELS } from '../../../utils/contact-details';
 import { formatList, formatPhone, isolate } from '../../../utils/format';
@@ -27,6 +34,8 @@ export function BookingDoneStep({
 }: BookingDoneStepProps) {
   const { t, locale } = useI18n();
   const channels = booking.reminderChannels.map((channel) => t(CHANNEL_LABELS[channel]));
+  const manageLink = buildManageLink({ ref: booking.refCode, token: booking.manageToken });
+  const cutoffHours = CUSTOMER_CHANGE_CUTOFF_MINUTES / 60;
 
   function handleAddToCalendar() {
     const ics = buildIcs({
@@ -34,11 +43,26 @@ export function BookingDoneStep({
       title: `${service.name} · ${business.name}`,
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
-      description: t('done.calendarReference', { reference: booking.refCode }),
+      description: [
+        t('done.calendarReference', { reference: booking.refCode }),
+        t('done.calendarManage', { link: manageLink }),
+      ].join('\n'),
       location: business.address,
     });
     downloadFile(`booking-${booking.refCode}.ics`, ics, 'text/calendar;charset=utf-8');
   }
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(manageLink);
+      setIsCopied(true);
+    } catch (error) {
+      // Some browsers refuse; the link is on screen to copy by hand.
+      console.error('Could not copy the link', error);
+    }
+  }
+
+  const [isCopied, setIsCopied] = useState(false);
 
   return (
     <section className="flex flex-col gap-4">
@@ -69,6 +93,27 @@ export function BookingDoneStep({
           : t('done.noReminders')}
       </p>
       <p className="text-neutral-700">{t('confirm.payBody')}</p>
+
+      <div className="rounded-xl border border-neutral-200 bg-white p-4">
+        <h2 className="font-semibold">{t('done.manageTitle')}</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          {t('done.manageBody', { hours: cutoffHours })}
+        </p>
+        <a
+          href={manageLink}
+          className="mt-2 block break-all text-sm text-teal-700 underline"
+          dir="ltr"
+        >
+          {manageLink}
+        </a>
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          className="mt-3 text-sm font-medium text-teal-700 hover:text-teal-900"
+        >
+          {isCopied ? t('done.copied') : t('done.copyLink')}
+        </button>
+      </div>
 
       <div className="flex flex-col gap-2">
         <UiButton onClick={handleAddToCalendar}>{t('done.addToCalendar')}</UiButton>

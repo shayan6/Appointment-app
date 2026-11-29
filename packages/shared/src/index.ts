@@ -13,3 +13,4 @@ export * from './booking';
 export * from './auth';
 export * from './setup';
 export * from './appointments';
+export * from './manage';
