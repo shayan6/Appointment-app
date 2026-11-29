@@ -16,6 +16,7 @@ The business owner's side is in [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md). The sh
 | B4 ✅ | View, cancel or reschedule their booking from a link                           | 1     |
 | B5    | Get a WhatsApp/SMS confirmation and a reminder the day before, and reply to it | 2.5   |
 | B6    | Get an automated Urdu voice-call reminder (clients with the feature)           | 2     |
+| B7    | (Later, after Meta approval) Book entirely inside a WhatsApp chat              | 2     |
 
 The steps follow the 5-step customer flow in the design: service → date & time → contact details → confirm → confirmation.
 
@@ -186,6 +187,42 @@ Behind the `reminders.voice` feature: on for every client by default, and can be
 - "Phone call" shown as a reminder choice only when the feature is on for the business.
 
 **Done when:** a test customer receives the Urdu call, pressing 1 confirms in the dashboard, and businesses without the feature can't request calls.
+
+## B7 (later): Booking inside WhatsApp
+
+A second way in for customers who would rather not open a link: they message the business on WhatsApp and book without leaving the chat. The booking link stays the main way to book; this sits beside it, behind the `booking.whatsapp` feature.
+
+**Starts after:** Meta has approved the WhatsApp Business account and B5 is done. B5 builds the WhatsApp adapter, the webhook and its signature check, which this phase reuses rather than builds twice.
+
+**How the customer books**
+
+- They tap a `wa.me/<number>?text=…` link or scan a QR code, which opens the chat with a prefilled first message (for example "Book"). Their message opens WhatsApp's customer service window, so the replies need no approved template.
+- The booking itself is a **WhatsApp Flow**: a form inside WhatsApp with screens for service → date and time → name → confirm. Free times are fetched live from the API as the customer moves through it.
+- The customer's phone number comes from WhatsApp, so it isn't asked for.
+- Fallback for phones whose WhatsApp can't show Flows: interactive list messages (services, then days, then times) and a "Confirm" button.
+
+**API** (`modules/whatsapp-booking/`)
+
+| Piece              | What it does                                                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Incoming messages  | The B5 webhook routes a customer's first message to the business that owns the number and replies with the booking Flow (or the list fallback). |
+| Flow data endpoint | Meta's encrypted Flow data exchange: returns services, days and free times from the slot engine; places a hold when a time is chosen.           |
+| Confirm            | `confirmHold` from the booking service, exactly as the booking app does: same double-booking guard, reference, manage link and history entry.   |
+| Confirmation       | The B5 confirmation message with reference and manage link; reminders scheduled as for any booking (WhatsApp chosen by default).                |
+| Language           | English or Urdu, from the business's message-language setting, with an option in the Flow to switch.                                            |
+| Feature check      | `booking.whatsapp` off for a business → its number answers with the booking link instead of the Flow.                                           |
+
+**Things to decide before building**
+
+- **One number per client or one shared number.** A number per client shows their own name in WhatsApp but needs each client's number registered on the API; a shared number is simpler but the customer must say which business (e.g. the business slug in the prefilled text).
+- **Message costs.** Since 1 October 2026 Meta charges for every message in the service window, not only templates. A Flow keeps a booking to about 2–3 messages instead of 5–8 for a chat with buttons. Track messages per business so the cost can be passed on.
+
+**Dashboard**
+
+- Bookings made in WhatsApp show the source "WhatsApp" in the schedule and history.
+- The booking-link page also shows the WhatsApp link and its QR code when the feature is on and a number is connected.
+
+**Done when:** a test customer books from a WhatsApp chat, the booking appears in the dashboard with source WhatsApp, a taken time is refused like on the web, and a business with `booking.whatsapp` off gets the booking link instead.
 
 ---
 

@@ -198,6 +198,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 | B4 ✅ | Manage booking from a link: view, cancel, reschedule        | 1     |
 | B5    | WhatsApp + SMS confirmations, reminders, replies, webhooks  | 2.5   |
 | B6    | Urdu voice-call reminders (`reminders.voice`)               | 2     |
+| B7    | (Later, after Meta approval) Booking inside a WhatsApp chat | 2     |
 
 ### Launch
 
@@ -228,6 +229,7 @@ Estimates assume part-time work by one developer.
 - **Online payments** (JazzCash, Easypaisa, Safepay) behind the `payments` feature: the booking track's confirm step and the dashboard's payment views. Switched off for clients who don't use it.
 - Multiple staff per business (`staff.multiple`), custom branding (`branding.custom`) beyond logo and colour.
 - D5 platform admin screen (the CLI covers this until then).
+- **Booking inside WhatsApp** (B7, `booking.whatsapp`): customers book in a WhatsApp chat with a WhatsApp Flow, using the same slot engine and booking service. Only once Meta has approved the WhatsApp Business account and B5 is done, since it reuses B5's WhatsApp adapter and webhook.
 
 ## Open decision
 

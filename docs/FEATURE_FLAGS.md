@@ -189,5 +189,6 @@ const isPaymentsEnabled = useFeature(FeatureKeys.payments);
 | `payments`           | Online payment at booking (built in a later phase) | on      |
 | `staff.multiple`     | Several staff calendars per business (later)       | on      |
 | `branding.custom`    | Own logo and colours on the booking page           | on      |
+| `booking.whatsapp`   | Booking inside a WhatsApp chat (B7, later)         | on      |
 
-A flag for a feature that isn't built yet (payments, multiple staff) has no effect until that feature exists. When it's built, it checks its flag from day one.
+A flag for a feature that isn't built yet (payments, multiple staff, WhatsApp booking) has no effect until that feature exists. When it's built, it checks its flag from day one. `booking.whatsapp` isn't in the database yet: B7's migration adds it, with `FeatureKeys` in `packages/shared`.
