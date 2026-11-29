@@ -24,6 +24,10 @@ const schema = z.object({
         .filter(Boolean),
     ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Demo server only (deploy/): lets `npm run db:seed` reset the demo business in production.
+  DEMO_SEED_ALLOWED: z.enum(['yes', 'no']).default('no'),
+  // The demo owner's password. Set your own on a demo server, which anyone with the link can reach.
+  DEMO_OWNER_PASSWORD: z.string().min(8).default('demo-password'),
 });
 
 const parsed = schema.safeParse(process.env);

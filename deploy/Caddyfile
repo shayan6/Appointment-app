@@ -1,0 +1,31 @@
+# Three addresses on one domain, so the dashboard's login cookie reaches the API.
+# Caddy gets and renews HTTPS certificates for each by itself.
+{
+	email {$ACME_EMAIL}
+}
+
+(demo) {
+	encode zstd gzip
+	# A demo: keep it out of search engines.
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+book.{$DEMO_DOMAIN} {
+	import demo
+	root * /srv/booking
+	# A single-page app: unknown paths (/b/demo) get index.html.
+	try_files {path} /index.html
+	file_server
+}
+
+app.{$DEMO_DOMAIN} {
+	import demo
+	root * /srv/dashboard
+	try_files {path} /index.html
+	file_server
+}
+
+api.{$DEMO_DOMAIN} {
+	import demo
+	reverse_proxy api:4000
+}

@@ -9,7 +9,8 @@ apps/api         Fastify + Knex API (routes, database, migrations)   :4000
 apps/booking     Customer booking app (Vite + React + Tailwind)       :3000
 apps/dashboard   Business dashboard (Vite + React + Ant Design)       :5173
 packages/shared  Zod schemas + types used by the API and both apps
-docs/            Plan, coding standards, feature flags
+deploy/          Demo server: Docker Compose, Caddy (HTTPS), nightly demo reset
+docs/            Plan, coding standards, feature flags, demo server guide
 ```
 
 ## Requirements
@@ -55,6 +56,7 @@ npm run dev                 # api + booking + dashboard together
 - [docs/PLAN_BOOKING.md](docs/PLAN_BOOKING.md): booking + API track (customer side and messaging)
 - [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md): **the coding standards for this repo.** Read it before writing code; follow it for every change.
 - [docs/FEATURE_FLAGS.md](docs/FEATURE_FLAGS.md): how features are switched on and off per client
+- [docs/DEPLOY_DEMO.md](docs/DEPLOY_DEMO.md): a live demo server for the marketing team (one VM, HTTPS, demo data reset nightly)
 
 The essentials:
 

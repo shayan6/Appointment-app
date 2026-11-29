@@ -22,7 +22,7 @@ import { createDb } from './knex.js';
 const DEMO_SLUG = 'demo';
 const DEMO_TIMEZONE = 'Asia/Karachi';
 const OWNER_EMAIL = 'owner@demo.test';
-const OWNER_PASSWORD = 'demo-password';
+const OWNER_PASSWORD = env.DEMO_OWNER_PASSWORD;
 
 const services = [
   {
@@ -65,7 +65,12 @@ const customers = [
 const db = createDb(env.DATABASE_URL);
 
 try {
-  if (env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');
+  // A real server never gets demo data; a demo server opts in (see docs/DEPLOY_DEMO.md).
+  if (env.NODE_ENV === 'production' && env.DEMO_SEED_ALLOWED !== 'yes') {
+    throw new Error(
+      'Refusing to seed demo data in production (set DEMO_SEED_ALLOWED=yes on a demo server)',
+    );
+  }
 
   // Start clean: deleting the business removes everything that belongs to it.
   // Also the demo owner's business if it was renamed in the dashboard (its slug changed).
@@ -131,7 +136,7 @@ try {
   console.log(
     `Seeded "${DEMO_SLUG}": ${services.length} services, opening hours, ${bookedTimes.length} bookings${openDay ? ` on ${openDay.date}` : ''}.`,
   );
-  console.log(`Owner login: ${OWNER_EMAIL} / ${OWNER_PASSWORD}`);
+  console.log(`Owner login: ${OWNER_EMAIL} (password: DEMO_OWNER_PASSWORD, or demo-password)`);
   console.log('Features: all on (try: npm run features -- off demo reminders.voice)');
 } catch (err) {
   console.error(err);

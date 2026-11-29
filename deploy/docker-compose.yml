@@ -1,0 +1,73 @@
+# The demo server: Postgres, the API, Caddy with both apps, and a nightly reset of the demo data.
+# Start or update:  docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# Guide: docs/DEPLOY_DEMO.md
+name: appt-demo
+
+x-api-env: &api-env
+  DATABASE_URL: postgres://appt:${POSTGRES_PASSWORD}@postgres:5432/appt
+  CORS_ORIGINS: https://book.${DEMO_DOMAIN},https://app.${DEMO_DOMAIN}
+  DEMO_OWNER_PASSWORD: ${DEMO_OWNER_PASSWORD}
+  LOG_LEVEL: info
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: appt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: appt
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U appt -d appt']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+    image: appt-demo-api
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Puts the demo business back as new: once at start, then every night at 03:00 Pakistan time.
+  demo-reset:
+    # The api service builds this image; never look for it on Docker Hub.
+    image: appt-demo-api
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      DEMO_SEED_ALLOWED: 'yes'
+    command: ['sh', 'deploy/demo-reset.sh']
+    depends_on:
+      api: { condition: service_started }
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        VITE_API_URL: https://api.${DEMO_DOMAIN}
+        VITE_BOOKING_URL: https://book.${DEMO_DOMAIN}
+    restart: unless-stopped
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:
