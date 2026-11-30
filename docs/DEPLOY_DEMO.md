@@ -86,5 +86,5 @@ sslip.io certificates come from Let's Encrypt, like any other. If one is ever re
 
 Tell the team, so they don't promise it:
 
-- **No WhatsApp or SMS messages yet** (phase B5): no confirmations or reminders, and customers aren't told about changes the owner makes.
+- **No WhatsApp or SMS messages yet** (phases B5a and B5b): no confirmations or reminders, and customers aren't told about changes the owner makes.
 - **Customers can't manage their own booking from a link yet** (phase B4).

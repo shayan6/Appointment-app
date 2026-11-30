@@ -115,9 +115,9 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 - **Status rules live in `@appt/shared`** (`ALLOWED_STATUS_CHANGES`, `canChangeStatus`, `availableActions`), so the dashboard offers exactly what the API allows: confirmed → cancelled, completed or no-show; completed ↔ no-show as a correction; cancelled is final. Completed and no-show only once the appointment has started. Anything else is `409 INVALID_STATUS_CHANGE`. **Decision:** no "confirm" action, because every booking is confirmed when it's made.
 - **One booking service for both apps.** Rescheduling and manual bookings use the same slot check and the database's `no_overlap` guard as the booking app: a taken time is `409 SLOT_TAKEN`, a time that isn't a slot is `409 SLOT_UNAVAILABLE`.
 - **Owners have no minimum notice** (customers need an hour), so a walk-in can be booked for the next free slot; past times are still refused. A since-hidden service can still be rescheduled; new bookings use visible services only.
-- Manual bookings check reminder channels against the feature flags (`403 FEATURE_DISABLED`), get a booking reference, and are recorded as booked by the owner. **Decision:** no manage-link token yet; the customer gets their link when messaging arrives (B5).
+- Manual bookings check reminder channels against the feature flags (`403 FEATURE_DISABLED`), get a booking reference, and are recorded as booked by the owner. **Decision:** no manage-link token yet; the customer gets their link when messaging arrives (B5a).
 - Every change is written to `appointment_events` with the owner's user id; the history shows their name. Holds and expired holds never reach the dashboard (`404`).
-- Reminder status per chosen channel is `null` until B5 schedules reminders. **Still to do in B5:** message the customer about cancellations and new times, and move or cancel their reminders.
+- Reminder status per chosen channel is `null` until B5b schedules reminders. **Still to do:** message the customer about cancellations and new times (B5a), and move or cancel their reminders (B5b).
 - Customer search matches part of the name, or the digits of the number: `0300 123` also finds `+923001234567`. Fifty at a time, most recently active first.
 
 **Dashboard**
@@ -156,7 +156,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 **Done when:** changing the send time moves tomorrow's scheduled reminders; a channel turned off by the platform disappears from the settings and the API refuses it.
 
-**Depends on:** the reminder engine in the booking track's B5 (sending) and B6 (voice). The settings screens can be built first; the status view fills in once sending works.
+**Depends on:** the booking track's B5b (reminders and the send-time setting), B5c (delivery status) and B6 (voice). D4 comes after B5b, so its settings change real reminders; the delivered/read statuses fill in with B5c.
 
 ## D5 (later): Platform admin screen
 

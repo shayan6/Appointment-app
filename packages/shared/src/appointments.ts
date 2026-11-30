@@ -59,7 +59,7 @@ export function availableActions(
 
 // ── Appointments ────────────────────────────────────────────────────────
 
-/** A reminder's progress: null while not yet scheduled (messaging comes in phase B5). */
+/** A reminder's progress: null while not yet scheduled (reminders come in phase B5b). */
 export const reminderState = z.enum([
   'scheduled',
   'sent',

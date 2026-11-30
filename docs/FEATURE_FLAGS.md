@@ -123,7 +123,7 @@ app.post(
 
 Anything not triggered by an HTTP request checks the flag itself, before doing the work:
 
-- The reminder timer (phase B5) checks `reminders.whatsapp`, `reminders.sms` and `reminders.voice` per business before sending. A reminder whose channel is off is marked `skipped`, not sent.
+- The reminder timer (phase B5b) checks `reminders.whatsapp`, `reminders.sms` and `reminders.voice` per business before sending. A reminder whose channel is off is marked `skipped`, not sent.
 - Services a flagged feature changes check it too. For example, the booking service accepts only enabled reminder channels (phase B3), even if a request skips the booking app.
 
 ### Switching features

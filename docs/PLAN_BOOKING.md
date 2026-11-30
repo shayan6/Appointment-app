@@ -8,15 +8,17 @@ The business owner's side is in [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md). The sh
 
 ## Phases at a glance
 
-| Phase | What the customer can do afterwards                                            | Weeks |
-| ----- | ------------------------------------------------------------------------------ | ----- |
-| B1    | Open a business's booking link and see its services                            | 1     |
-| B2    | Pick a date and a free time                                                    | 1     |
-| B3    | Enter their details, confirm, and get a booking reference                      | 1.5   |
-| B4 ✅ | View, cancel or reschedule their booking from a link                           | 1     |
-| B5    | Get a WhatsApp/SMS confirmation and a reminder the day before, and reply to it | 2.5   |
-| B6    | Get an automated Urdu voice-call reminder (clients with the feature)           | 2     |
-| B7    | (Later, after Meta approval) Book entirely inside a WhatsApp chat              | 2     |
+| Phase | What the customer can do afterwards                                       | Weeks |
+| ----- | ------------------------------------------------------------------------- | ----- |
+| B1    | Open a business's booking link and see its services                       | 1     |
+| B2    | Pick a date and a free time                                               | 1     |
+| B3    | Enter their details, confirm, and get a booking reference                 | 1.5   |
+| B4 ✅ | View, cancel or reschedule their booking from a link                      | 1     |
+| B5a   | Get a WhatsApp/SMS confirmation, and a message when their booking changes | 1     |
+| B5b   | Get a reminder the day before                                             | 1     |
+| B5c   | Reply to the reminder (Confirm / Reschedule); the business sees delivery  | 1     |
+| B6    | Get an automated Urdu voice-call reminder (clients with the feature)      | 2     |
+| B7    | (Later, after Meta approval) Book entirely inside a WhatsApp chat         | 2     |
 
 The steps follow the 5-step customer flow in the design: service → date & time → contact details → confirm → confirmation.
 
@@ -126,11 +128,11 @@ The steps follow the 5-step customer flow in the design: service → date & time
 | `POST /public/bookings/:ref/cancel?token=`     | Cancel                                                                      |
 | `POST /public/bookings/:ref/reschedule?token=` | Move to another free time in one step (no hold needed: the booking is kept) |
 
-- **Every failure is the same `404 Booking not found`**: unknown reference, wrong or missing token, or a booking made in the dashboard (which has no link until B5). Tokens are compared as hashes in constant time. All four routes are rate-limited per IP (120 per 10 minutes, plenty for a customer, too few to guess links).
+- **Every failure is the same `404 Booking not found`**: unknown reference, wrong or missing token, or a booking made in the dashboard (which has no link until B5a). Tokens are compared as hashes in constant time. All four routes are rate-limited per IP (120 per 10 minutes, plenty for a customer, too few to guess links).
 - References are accepted however they're typed (`k7p 4qx`).
 - **Cut-off: 2 hours before** (`CUSTOMER_CHANGE_CUTOFF_MINUTES` in `@appt/shared`). After that, cancel and reschedule are `409 CHANGE_TOO_LATE`, and the page says to call the business. Moving keeps the customers' hour of notice, like a new booking. A business setting can come later.
 - Same booking service as the booking app and the dashboard, so the double-booking guard applies, and every change is in the history as done by the customer; the dashboard shows "Moved … by the customer" and "Cancelled by the customer" at once.
-- Cancelling cancels any scheduled reminders. **Still to do in B5:** move reminders with a rescheduled booking, and message the business or customer about changes.
+- Cancelling cancels any scheduled reminders. **Still to do:** message the customer about changes (B5a), and move reminders with a rescheduled booking (B5b).
 
 **Booking app**
 
@@ -144,30 +146,73 @@ The steps follow the 5-step customer flow in the design: service → date & time
 
 **Done when:** a customer can cancel and reschedule from the link, and the change shows in the dashboard. ✅
 
-## B5: WhatsApp and SMS messages
+## B5: WhatsApp and SMS messages (three phases)
 
-The part customers experience most. Start the provider approvals in Phase C0 so they're ready by now.
+The part customers experience most, split so each phase ships something usable:
 
-**API** (`modules/messaging/`, `modules/reminders/`, `jobs/`)
+| Phase | What it adds                                                         | Needs a real provider?                 |
+| ----- | -------------------------------------------------------------------- | -------------------------------------- |
+| B5a   | Messaging module, confirmations and change notices                   | No: the fake adapter works everywhere  |
+| B5b   | Reminders scheduled, moved and sent the day before                   | No: the fake adapter works everywhere  |
+| B5c   | Delivery status and customer replies through the providers' webhooks | Yes: Meta approval and an SMS provider |
 
-| Piece                | What it does                                                                                                                                                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Messaging adapters   | `whatsapp.ts`, `sms.ts`, each with the same `send()` shape. A fake adapter for development and tests logs messages instead of sending them.                                                                                      |
-| Confirmation message | Sent right after a booking is confirmed, on the customer's chosen channels: reference, date, time, manage link.                                                                                                                  |
-| Reminder scheduling  | On confirm: one `reminders` row per chosen channel, with `send_at` from the business's send-time setting. Rescheduling moves them; cancelling removes them.                                                                      |
-| Reminder timer       | Every minute, picks due reminders (`FOR UPDATE SKIP LOCKED`), checks the channel's feature flag for that business, sends, and records the result. Disabled channel → `skipped`. Failure → retry up to 3 times with growing gaps. |
-| Webhooks             | `POST /webhooks/whatsapp`, `POST /webhooks/sms`: signature-checked; update delivered/read/failed status; handle replies.                                                                                                         |
-| Customer replies     | WhatsApp buttons "Confirm" / "Reschedule": Confirm marks the appointment confirmed by the customer; Reschedule sends the manage link.                                                                                            |
-| Sending hours        | No messages at night (e.g. only 08:00–21:00 business time); anything due outside that waits.                                                                                                                                     |
+Start the provider approvals (Meta Business verification, WhatsApp templates, SMS sender ID) before B5a, so they're ready by B5c. Until then, Meta's free **test number** can send to up to 5 phones you register, which is enough to try the real WhatsApp adapter.
 
-- WhatsApp messages the business starts need templates approved by Meta, so the texts are fixed early and submitted.
-- SMS is the fallback for customers without WhatsApp; it includes the manage link instead of reply buttons.
+## B5a: Messaging and confirmations
+
+**API** (`modules/messaging/`)
+
+| Piece                | What it does                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Messaging adapters   | `whatsapp.ts` (Cloud API), `sms.ts`, and `fake.ts`, all with the same `send()` shape. The fake adapter logs messages instead of sending; chosen per channel in `.env`. |
+| Message texts        | English and Urdu texts in one place, written to match the WhatsApp templates submitted to Meta.                                                                        |
+| Outbox               | A `messages` table: every message sent or attempted, with channel, provider id, status and error, so nothing is sent twice and failures are visible.                   |
+| Confirmation message | Sent right after a booking is confirmed, on the customer's chosen channels: reference, date, time, manage link.                                                        |
+| Change notices       | Sent when the owner cancels or moves a booking, and to confirm the customer's own changes from the manage link.                                                        |
+| Manual bookings      | Bookings made in the dashboard get a manage-link token too, and the customer gets the same confirmation.                                                               |
+
+- SMS is the fallback for customers without WhatsApp; it carries the manage link instead of buttons.
+- Sending failures never undo a booking: the booking is saved first, the message is sent after, and a failure is recorded in the outbox.
+
+**Done when:** with the fake adapter, booking, cancelling and moving a booking (from the booking app, the manage link and the dashboard) each produce exactly one correct message in the outbox, in the customer's language; on the demo server the messages show in the API log.
+
+## B5b: Reminders
+
+**API** (`modules/reminders/`, `jobs/`)
+
+| Piece               | What it does                                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Send-time setting   | Columns on `businesses` for the reminder send time and message language, defaulting to 18:00 the day before. The dashboard screens to change them are D4.                                                                        |
+| Reminder scheduling | On confirm: one `reminders` row per chosen channel, with `send_at` from the send-time setting. Rescheduling moves them; cancelling removes them (already done).                                                                  |
+| Reminder timer      | Every minute, picks due reminders (`FOR UPDATE SKIP LOCKED`), checks the channel's feature flag for that business, sends, and records the result. Disabled channel → `skipped`. Failure → retry up to 3 times with growing gaps. |
+| Sending hours       | No messages at night (only 08:00–21:00 business time); anything due outside that waits.                                                                                                                                          |
+| Late bookings       | A booking made after its reminder time has passed (e.g. booked this evening for tomorrow) gets no reminder; the confirmation is enough.                                                                                          |
 
 **Booking app**
 
-- The confirmation screen states exactly when the reminder will arrive and on which channels.
+- The confirmation screen states when the reminder will arrive and on which channels.
 
-**Done when:** **pilot with one real business (MVP)**, together with dashboard phases D1–D4. Real customers get confirmations and reminders; replies show in the dashboard.
+**Dashboard**
+
+- The schedule's reminder status per channel fills in (scheduled, sent, failed, skipped) instead of being empty.
+
+**Done when:** a booking for tomorrow gets its reminder at the send time, exactly once even with two timers running; moving the booking moves the reminder; a channel switched off for the business is `skipped`; nothing is sent at night.
+
+## B5c: Delivery status and replies
+
+**API** (`modules/webhooks/`)
+
+| Piece            | What it does                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Webhooks         | `POST /webhooks/whatsapp`, `POST /webhooks/sms`: signature-checked, and safe to receive the same event twice.                              |
+| Delivery status  | Updates messages and reminders to delivered, read or failed. A failed WhatsApp reminder falls back to SMS when SMS is on for the business. |
+| Customer replies | WhatsApp buttons "Confirm" / "Reschedule": Confirm marks the appointment confirmed by the customer; Reschedule sends the manage link.      |
+
+**Dashboard**
+
+- "Confirmed by the customer" shows on the appointment and in its history; delivered and read show in the reminder status.
+
+**Done when:** **pilot with one real business (MVP)**, together with dashboard phases D1–D4. Real customers get confirmations and reminders through the real providers; replies and delivery status show in the dashboard.
 
 ## B6: Voice-call reminders
 
@@ -192,7 +237,7 @@ Behind the `reminders.voice` feature: on for every client by default, and can be
 
 A second way in for customers who would rather not open a link: they message the business on WhatsApp and book without leaving the chat. The booking link stays the main way to book; this sits beside it, behind the `booking.whatsapp` feature.
 
-**Starts after:** Meta has approved the WhatsApp Business account and B5 is done. B5 builds the WhatsApp adapter, the webhook and its signature check, which this phase reuses rather than builds twice.
+**Starts after:** Meta has approved the WhatsApp Business account and B5c is done. B5a builds the WhatsApp adapter and B5c the webhook and its signature check, which this phase reuses rather than builds twice.
 
 **How the customer books**
 
@@ -203,14 +248,14 @@ A second way in for customers who would rather not open a link: they message the
 
 **API** (`modules/whatsapp-booking/`)
 
-| Piece              | What it does                                                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Incoming messages  | The B5 webhook routes a customer's first message to the business that owns the number and replies with the booking Flow (or the list fallback). |
-| Flow data endpoint | Meta's encrypted Flow data exchange: returns services, days and free times from the slot engine; places a hold when a time is chosen.           |
-| Confirm            | `confirmHold` from the booking service, exactly as the booking app does: same double-booking guard, reference, manage link and history entry.   |
-| Confirmation       | The B5 confirmation message with reference and manage link; reminders scheduled as for any booking (WhatsApp chosen by default).                |
-| Language           | English or Urdu, from the business's message-language setting, with an option in the Flow to switch.                                            |
-| Feature check      | `booking.whatsapp` off for a business → its number answers with the booking link instead of the Flow.                                           |
+| Piece              | What it does                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Incoming messages  | The B5c webhook routes a customer's first message to the business that owns the number and replies with the booking Flow (or the list fallback). |
+| Flow data endpoint | Meta's encrypted Flow data exchange: returns services, days and free times from the slot engine; places a hold when a time is chosen.            |
+| Confirm            | `confirmHold` from the booking service, exactly as the booking app does: same double-booking guard, reference, manage link and history entry.    |
+| Confirmation       | The B5a confirmation message with reference and manage link; reminders scheduled as for any booking (WhatsApp chosen by default).                |
+| Language           | English or Urdu, from the business's message-language setting, with an option in the Flow to switch.                                             |
+| Feature check      | `booking.whatsapp` off for a business → its number answers with the booking link instead of the Flow.                                            |
 
 **Things to decide before building**
 

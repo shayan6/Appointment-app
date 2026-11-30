@@ -190,7 +190,7 @@ describe('GET /appointments', () => {
       service: { id: business.serviceId, name: 'Consultation' },
       customer: { name: 'Ayesha Khan', phone: '+923001234567' },
       price: { amountMinor: 200000, currency: 'PKR' },
-      // Not scheduled yet: reminders are sent from phase B5.
+      // Not scheduled yet: reminders are sent from phase B5b.
       reminders: [
         { channel: 'whatsapp', status: null },
         { channel: 'sms', status: null },

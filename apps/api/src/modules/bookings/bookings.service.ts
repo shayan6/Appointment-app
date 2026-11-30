@@ -278,7 +278,7 @@ export async function rescheduleAppointment(
         to: slot.startsAt.toISOString(),
       },
     });
-    // Reminders move with the appointment once reminder scheduling exists (phase B5).
+    // Reminders move with the appointment once reminder scheduling exists (phase B5b).
 
     return { startsAt: slot.startsAt, endsAt: slot.endsAt };
   });
@@ -322,7 +322,7 @@ export async function createManualBooking(
 
     const customerId = await upsertCustomer(trx, input.businessId, { name, phone });
     const refCode = await generateUniqueRefCode(trx);
-    // No manage-link token yet: the customer gets their link when messaging arrives (phase B5).
+    // No manage-link token yet: the customer gets their link when messaging arrives (phase B5a).
     const appointmentId = await withSlotTakenError(() =>
       insertConfirmedAppointment(trx, {
         businessId: input.businessId,

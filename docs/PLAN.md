@@ -196,7 +196,9 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 | B2 ✅ | Date and time picker with live free slots                   | 1     |
 | B3 ✅ | Contact details, hold, confirm, confirmation with reference | 1.5   |
 | B4 ✅ | Manage booking from a link: view, cancel, reschedule        | 1     |
-| B5    | WhatsApp + SMS confirmations, reminders, replies, webhooks  | 2.5   |
+| B5a   | Messaging module, confirmations and change notices          | 1     |
+| B5b   | Reminders scheduled and sent the day before                 | 1     |
+| B5c   | Webhooks: delivery status and customer replies              | 1     |
 | B6    | Urdu voice-call reminders (`reminders.voice`)               | 2     |
 | B7    | (Later, after Meta approval) Booking inside a WhatsApp chat | 2     |
 
@@ -211,16 +213,16 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → ✅ D3 → ✅ B4 → B5 + D4 → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → ✅ D3 → ✅ B4 → B5a → B5b → D4 → B5c → ★ MVP pilot → B6 → L1 → D5
 ```
 
-| Milestone                | After              | What works                                                                  |
-| ------------------------ | ------------------ | --------------------------------------------------------------------------- |
-| Customers can book       | B3 (week ~6)       | The demo business takes real bookings through its link                      |
-| Owners can run their day | D3 (week ~10)      | Set-up and the daily schedule in the dashboard                              |
-| **MVP pilot**            | B5 + D4 (week ~15) | Bookings plus WhatsApp/SMS confirmations and reminders, for one real client |
-| Voice reminders          | B6 (week ~17)      | Automated Urdu voice-call reminders                                         |
-| Launch                   | L1 (week ~18)      | Live for paying clients                                                     |
+| Milestone                | After               | What works                                                                  |
+| ------------------------ | ------------------- | --------------------------------------------------------------------------- |
+| Customers can book       | B3 (week ~6)        | The demo business takes real bookings through its link                      |
+| Owners can run their day | D3 (week ~10)       | Set-up and the daily schedule in the dashboard                              |
+| **MVP pilot**            | B5c + D4 (week ~15) | Bookings plus WhatsApp/SMS confirmations and reminders, for one real client |
+| Voice reminders          | B6 (week ~17)       | Automated Urdu voice-call reminders                                         |
+| Launch                   | L1 (week ~18)       | Live for paying clients                                                     |
 
 Estimates assume part-time work by one developer.
 
@@ -229,7 +231,7 @@ Estimates assume part-time work by one developer.
 - **Online payments** (JazzCash, Easypaisa, Safepay) behind the `payments` feature: the booking track's confirm step and the dashboard's payment views. Switched off for clients who don't use it.
 - Multiple staff per business (`staff.multiple`), custom branding (`branding.custom`) beyond logo and colour.
 - D5 platform admin screen (the CLI covers this until then).
-- **Booking inside WhatsApp** (B7, `booking.whatsapp`): customers book in a WhatsApp chat with a WhatsApp Flow, using the same slot engine and booking service. Only once Meta has approved the WhatsApp Business account and B5 is done, since it reuses B5's WhatsApp adapter and webhook.
+- **Booking inside WhatsApp** (B7, `booking.whatsapp`): customers book in a WhatsApp chat with a WhatsApp Flow, using the same slot engine and booking service. Only once Meta has approved the WhatsApp Business account and B5c is done, since it reuses B5's WhatsApp adapter and webhook.
 
 ## Open decision
 
