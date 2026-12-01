@@ -190,17 +190,17 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 
 ### Booking + API track ([details](./PLAN_BOOKING.md))
 
-| Phase | Scope                                                       | Weeks |
-| ----- | ----------------------------------------------------------- | ----- |
-| B1 ✅ | Booking page, services, app shell, English/Urdu             | 1     |
-| B2 ✅ | Date and time picker with live free slots                   | 1     |
-| B3 ✅ | Contact details, hold, confirm, confirmation with reference | 1.5   |
-| B4 ✅ | Manage booking from a link: view, cancel, reschedule        | 1     |
-| B5a   | Messaging module, confirmations and change notices          | 1     |
-| B5b   | Reminders scheduled and sent the day before                 | 1     |
-| B5c   | Webhooks: delivery status and customer replies              | 1     |
-| B6    | Urdu voice-call reminders (`reminders.voice`)               | 2     |
-| B7    | (Later, after Meta approval) Booking inside a WhatsApp chat | 2     |
+| Phase  | Scope                                                       | Weeks |
+| ------ | ----------------------------------------------------------- | ----- |
+| B1 ✅  | Booking page, services, app shell, English/Urdu             | 1     |
+| B2 ✅  | Date and time picker with live free slots                   | 1     |
+| B3 ✅  | Contact details, hold, confirm, confirmation with reference | 1.5   |
+| B4 ✅  | Manage booking from a link: view, cancel, reschedule        | 1     |
+| B5a ✅ | Messaging module, confirmations and change notices          | 1     |
+| B5b    | Reminders scheduled and sent the day before                 | 1     |
+| B5c    | Webhooks: delivery status and customer replies              | 1     |
+| B6     | Urdu voice-call reminders (`reminders.voice`)               | 2     |
+| B7     | (Later, after Meta approval) Booking inside a WhatsApp chat | 2     |
 
 ### Launch
 
@@ -213,7 +213,7 @@ Design and usage: [FEATURE_FLAGS.md](./FEATURE_FLAGS.md).
 The tracks are independent after C3, so with two developers they run in parallel. Working alone, alternate between them so each step gives something usable:
 
 ```
-✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → ✅ D3 → ✅ B4 → B5a → B5b → D4 → B5c → ★ MVP pilot → B6 → L1 → D5
+✅ C2 → ✅ C3 → ✅ B1 → ✅ B2 → ✅ B3 → ✅ D1 → ✅ D2 → ✅ D3 → ✅ B4 → ✅ B5a → B5b → D4 → B5c → ★ MVP pilot → B6 → L1 → D5
 ```
 
 | Milestone                | After               | What works                                                                  |

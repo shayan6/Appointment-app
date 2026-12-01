@@ -123,6 +123,7 @@ app.post(
 
 Anything not triggered by an HTTP request checks the flag itself, before doing the work:
 
+- Messages (phase B5a) go out on WhatsApp or SMS only while `reminders.whatsapp` / `reminders.sms` is on for the business, checked when each message is queued. With WhatsApp off, a customer who also chose SMS gets SMS.
 - The reminder timer (phase B5b) checks `reminders.whatsapp`, `reminders.sms` and `reminders.voice` per business before sending. A reminder whose channel is off is marked `skipped`, not sent.
 - Services a flagged feature changes check it too. For example, the booking service accepts only enabled reminder channels (phase B3), even if a request skips the booking app.
 

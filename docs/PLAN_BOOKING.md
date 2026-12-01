@@ -8,17 +8,17 @@ The business owner's side is in [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md). The sh
 
 ## Phases at a glance
 
-| Phase | What the customer can do afterwards                                       | Weeks |
-| ----- | ------------------------------------------------------------------------- | ----- |
-| B1    | Open a business's booking link and see its services                       | 1     |
-| B2    | Pick a date and a free time                                               | 1     |
-| B3    | Enter their details, confirm, and get a booking reference                 | 1.5   |
-| B4 ✅ | View, cancel or reschedule their booking from a link                      | 1     |
-| B5a   | Get a WhatsApp/SMS confirmation, and a message when their booking changes | 1     |
-| B5b   | Get a reminder the day before                                             | 1     |
-| B5c   | Reply to the reminder (Confirm / Reschedule); the business sees delivery  | 1     |
-| B6    | Get an automated Urdu voice-call reminder (clients with the feature)      | 2     |
-| B7    | (Later, after Meta approval) Book entirely inside a WhatsApp chat         | 2     |
+| Phase  | What the customer can do afterwards                                       | Weeks |
+| ------ | ------------------------------------------------------------------------- | ----- |
+| B1     | Open a business's booking link and see its services                       | 1     |
+| B2     | Pick a date and a free time                                               | 1     |
+| B3     | Enter their details, confirm, and get a booking reference                 | 1.5   |
+| B4 ✅  | View, cancel or reschedule their booking from a link                      | 1     |
+| B5a ✅ | Get a WhatsApp/SMS confirmation, and a message when their booking changes | 1     |
+| B5b    | Get a reminder the day before                                             | 1     |
+| B5c    | Reply to the reminder (Confirm / Reschedule); the business sees delivery  | 1     |
+| B6     | Get an automated Urdu voice-call reminder (clients with the feature)      | 2     |
+| B7     | (Later, after Meta approval) Book entirely inside a WhatsApp chat         | 2     |
 
 The steps follow the 5-step customer flow in the design: service → date & time → contact details → confirm → confirmation.
 
@@ -128,11 +128,11 @@ The steps follow the 5-step customer flow in the design: service → date & time
 | `POST /public/bookings/:ref/cancel?token=`     | Cancel                                                                      |
 | `POST /public/bookings/:ref/reschedule?token=` | Move to another free time in one step (no hold needed: the booking is kept) |
 
-- **Every failure is the same `404 Booking not found`**: unknown reference, wrong or missing token, or a booking made in the dashboard (which has no link until B5a). Tokens are compared as hashes in constant time. All four routes are rate-limited per IP (120 per 10 minutes, plenty for a customer, too few to guess links).
+- **Every failure is the same `404 Booking not found`**: unknown reference, wrong or missing token, or a dashboard booking made before B5a (when they got no link). Tokens are compared as hashes in constant time. All four routes are rate-limited per IP (120 per 10 minutes, plenty for a customer, too few to guess links).
 - References are accepted however they're typed (`k7p 4qx`).
 - **Cut-off: 2 hours before** (`CUSTOMER_CHANGE_CUTOFF_MINUTES` in `@appt/shared`). After that, cancel and reschedule are `409 CHANGE_TOO_LATE`, and the page says to call the business. Moving keeps the customers' hour of notice, like a new booking. A business setting can come later.
 - Same booking service as the booking app and the dashboard, so the double-booking guard applies, and every change is in the history as done by the customer; the dashboard shows "Moved … by the customer" and "Cancelled by the customer" at once.
-- Cancelling cancels any scheduled reminders. **Still to do:** message the customer about changes (B5a), and move reminders with a rescheduled booking (B5b).
+- Cancelling cancels any scheduled reminders. Customers are told about changes (B5a). **Still to do:** move reminders with a rescheduled booking (B5b).
 
 **Booking app**
 
@@ -158,23 +158,31 @@ The part customers experience most, split so each phase ships something usable:
 
 Start the provider approvals (Meta Business verification, WhatsApp templates, SMS sender ID) before B5a, so they're ready by B5c. Until then, Meta's free **test number** can send to up to 5 phones you register, which is enough to try the real WhatsApp adapter.
 
-## B5a: Messaging and confirmations
+## B5a: Messaging and confirmations ✅ done
 
-**API** (`modules/messaging/`)
+**API** (`modules/messaging/`, `jobs/send-messages.ts`)
 
-| Piece                | What it does                                                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Messaging adapters   | `whatsapp.ts` (Cloud API), `sms.ts`, and `fake.ts`, all with the same `send()` shape. The fake adapter logs messages instead of sending; chosen per channel in `.env`. |
-| Message texts        | English and Urdu texts in one place, written to match the WhatsApp templates submitted to Meta.                                                                        |
-| Outbox               | A `messages` table: every message sent or attempted, with channel, provider id, status and error, so nothing is sent twice and failures are visible.                   |
-| Confirmation message | Sent right after a booking is confirmed, on the customer's chosen channels: reference, date, time, manage link.                                                        |
-| Change notices       | Sent when the owner cancels or moves a booking, and to confirm the customer's own changes from the manage link.                                                        |
-| Manual bookings      | Bookings made in the dashboard get a manage-link token too, and the customer gets the same confirmation.                                                               |
+| Piece                | What it does                                                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adapters             | `whatsapp.adapter.ts` (Cloud API: sends the approved template named after the message kind, in the customer's language) and a fake adapter that logs instead of sending, all with the same `send()` shape.                 |
+| Message texts        | `message-texts.ts`: English and Urdu, one text per kind (`booking_confirmed`, `booking_cancelled`, `booking_moved`), with the WhatsApp template's params in a fixed order: business, service, date, time, reference, link. |
+| Outbox               | A `messages` table. Queuing writes the message after the booking change is saved; the `send-messages` task (every 5 s) sends it. Each sender locks one message at a time (`SKIP LOCKED`), so it goes out once.             |
+| Retries              | A failed send is tried again after 1 minute, then 5 minutes; after 3 attempts it's `failed`, with the error kept.                                                                                                          |
+| Confirmation message | Right after a booking, from the booking app or the dashboard: service, date, time, reference and the manage link.                                                                                                          |
+| Change notices       | When the owner cancels or moves a booking, and to confirm the customer's own cancel or move from the manage link. Completed and no-show send nothing.                                                                      |
+| Manual bookings      | Bookings made in the dashboard now get a manage-link token, so their customers get the same confirmation and link.                                                                                                         |
+| Language             | `appointments.language` (`en` / `ur`): the booking app sends the language the customer booked in; dashboard bookings take an optional `language` (English unless given; the dashboard form doesn't ask yet).               |
 
-- SMS is the fallback for customers without WhatsApp; it carries the manage link instead of buttons.
-- Sending failures never undo a booking: the booking is saved first, the message is sent after, and a failure is recorded in the outbox.
+- **One channel per message, not one per channel.** WhatsApp if the customer chose it, otherwise SMS, and only while the business has that channel switched on (checked when the message is queued). Customers who chose no text channel (none, or a voice call only) get no messages.
+- **Only the confirmation carries the manage link.** The token is stored as a hash, so later messages can't repeat it; they give the reference, and the customer keeps the link from their confirmation.
+- **A message never fails or undoes a booking.** The booking is saved first; if queuing fails it's logged, and sending failures are retried.
+- **Logs never show a full phone number or a link's secret** (`+92300****567`, `?t=…`).
+- **Settings** (`.env`): `BOOKING_APP_URL` for the links; `WHATSAPP_PROVIDER=fake` (default) or `cloud-api` with `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. SMS is fake until a provider is chosen (`SMS_PROVIDER`).
+- **Meta templates to submit:** `booking_confirmed`, `booking_cancelled`, `booking_moved`, in English (`en`) and Urdu (`ur`), with the texts in `message-texts.ts`.
 
-**Done when:** with the fake adapter, booking, cancelling and moving a booking (from the booking app, the manage link and the dashboard) each produce exactly one correct message in the outbox, in the customer's language; on the demo server the messages show in the API log.
+**Tests:** 15 new unit tests (texts in both languages, channel choice, log masking, the WhatsApp request and Meta's errors) and 13 new integration tests (confirmation and link, Urdu, SMS-only and no-text customers, dashboard bookings with a working link, owner and customer cancel and move, WhatsApp switched off since booking, retry and give-up, two senders at once, a queuing failure not failing the booking). 187 API tests pass. Also checked on a running server: a Urdu booking's confirmation was sent by the task within 5 seconds and logged with the number and link secret hidden.
+
+**Done when:** with the fake adapter, booking, cancelling and moving a booking (from the booking app, the manage link and the dashboard) each produce exactly one correct message in the outbox, in the customer's language; on the demo server the messages show in the API log. ✅
 
 ## B5b: Reminders
 

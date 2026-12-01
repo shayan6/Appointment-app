@@ -7,6 +7,8 @@ x-api-env: &api-env
   DATABASE_URL: postgres://appt:${POSTGRES_PASSWORD}@postgres:5432/appt
   CORS_ORIGINS: https://book.${DEMO_DOMAIN},https://app.${DEMO_DOMAIN}
   DEMO_OWNER_PASSWORD: ${DEMO_OWNER_PASSWORD}
+  # Manage links in customers' messages. Messages are logged, not sent (no WhatsApp provider yet).
+  BOOKING_APP_URL: https://book.${DEMO_DOMAIN}
   LOG_LEVEL: info
 
 services:
