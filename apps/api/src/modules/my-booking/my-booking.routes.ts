@@ -36,12 +36,12 @@ export async function myBookingRoutes(app: FastifyInstance) {
   });
 
   app.post('/public/bookings/:ref/cancel', async (request) =>
-    cancelMyBooking(app.db, app.features, manageLink(request)),
+    cancelMyBooking(app.db, app.features, app.messaging, manageLink(request)),
   );
 
   app.post('/public/bookings/:ref/reschedule', async (request) => {
     const { startsAt } = myBookingRescheduleRequest.parse(request.body);
-    return rescheduleMyBooking(app.db, app.features, manageLink(request), startsAt);
+    return rescheduleMyBooking(app.db, app.features, app.messaging, manageLink(request), startsAt);
   });
 }
 

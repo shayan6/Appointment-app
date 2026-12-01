@@ -13,6 +13,11 @@ import { businessRoutes } from './modules/businesses/businesses.routes.js';
 import { customerRoutes } from './modules/customers/customers.routes.js';
 import { createFeatureService, type FeatureService } from './modules/features/features.service.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { createFakeAdapter, type MessageAdapters } from './modules/messaging/messaging.adapters.js';
+import {
+  createMessagingService,
+  type MessagingService,
+} from './modules/messaging/messaging.service.js';
 import { myBookingRoutes } from './modules/my-booking/my-booking.routes.js';
 import { publicRoutes } from './modules/public/public.routes.js';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.js';
@@ -24,6 +29,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Knex;
     features: FeatureService;
+    messaging: MessagingService;
     /** Session cookies only over HTTPS (production). */
     secureCookies: boolean;
   }
@@ -45,6 +51,10 @@ export type AppOptions = {
   prettyLogs?: boolean;
   /** Mark the session cookie Secure (HTTPS only). On in production. */
   secureCookies?: boolean;
+  /** How messages go out, per channel. A channel not given here is fake: logged, not sent. */
+  messageAdapters?: Partial<MessageAdapters>;
+  /** Where the booking app runs, for manage links in messages. */
+  bookingAppUrl?: string;
 };
 
 /** http(s)://localhost, 127.0.0.1 or [::1], on any port. */
@@ -61,7 +71,21 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   });
 
   app.decorate('db', opts.db);
-  app.decorate('features', createFeatureService(opts.db, { log: app.log }));
+  const features = createFeatureService(opts.db, { log: app.log });
+  app.decorate('features', features);
+  app.decorate(
+    'messaging',
+    createMessagingService({
+      db: opts.db,
+      features,
+      adapters: {
+        whatsapp: opts.messageAdapters?.whatsapp ?? createFakeAdapter('whatsapp', app.log),
+        sms: opts.messageAdapters?.sms ?? createFakeAdapter('sms', app.log),
+      },
+      bookingAppUrl: opts.bookingAppUrl ?? 'http://localhost:3000',
+      log: app.log,
+    }),
+  );
   app.decorate('secureCookies', opts.secureCookies ?? false);
   app.decorateRequest('business', null);
   app.decorateRequest('auth', null);

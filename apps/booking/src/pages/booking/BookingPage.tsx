@@ -55,7 +55,7 @@ interface ActiveHold extends HoldResponse {
  * go of it. Confirm on step 4 turns the hold into a booking.
  */
 export function BookingPage({ slug }: BookingPageProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   function handleSelectService(serviceId: string) {
     // A different service has a different length, so earlier time choices no longer apply.
@@ -127,6 +127,8 @@ export function BookingPage({ slug }: BookingPageProps) {
         phone: contact.phone,
         reminderChannels: contact.reminderChannels,
         notes: contact.notes.trim() || null,
+        // Their confirmation and other messages come in the language they booked in.
+        language,
       });
       setBooking(result);
       setHold(null);

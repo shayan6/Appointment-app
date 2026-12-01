@@ -70,7 +70,7 @@ export async function publicRoutes(app: FastifyInstance) {
       const body = confirmRequest.parse(request.body);
       enforceRateLimit(confirmsPerPhone, `${business.id}:${normalizePhone(body.phone)}`, reply);
 
-      return confirmBooking(app.db, app.features, business, { holdId, ...body });
+      return confirmBooking(app.db, app.features, app.messaging, business, { holdId, ...body });
     },
   );
 }

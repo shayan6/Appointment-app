@@ -28,9 +28,30 @@ const schema = z.object({
   DEMO_SEED_ALLOWED: z.enum(['yes', 'no']).default('no'),
   // The demo owner's password. Set your own on a demo server, which anyone with the link can reach.
   DEMO_OWNER_PASSWORD: z.string().min(8).default('demo-password'),
+
+  // Messages to customers (phase B5a). Where the booking app runs, for the manage links in them.
+  BOOKING_APP_URL: z.string().url().default('http://localhost:3000'),
+  // 'fake' logs messages instead of sending them. 'cloud-api' sends through Meta's WhatsApp Cloud API.
+  WHATSAPP_PROVIDER: z.enum(['fake', 'cloud-api']).default('fake'),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+  WHATSAPP_API_VERSION: z.string().default('v23.0'),
+  // Only 'fake' until an SMS provider is chosen.
+  SMS_PROVIDER: z.enum(['fake']).default('fake'),
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema
+  .refine(
+    (v) =>
+      v.WHATSAPP_PROVIDER !== 'cloud-api' ||
+      Boolean(v.WHATSAPP_PHONE_NUMBER_ID && v.WHATSAPP_ACCESS_TOKEN),
+    {
+      message:
+        'WHATSAPP_PROVIDER=cloud-api needs WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN',
+      path: ['WHATSAPP_PROVIDER'],
+    },
+  )
+  .safeParse(process.env);
 if (!parsed.success) {
   console.error('Invalid environment variables:', parsed.error.flatten().fieldErrors);
   process.exit(1);

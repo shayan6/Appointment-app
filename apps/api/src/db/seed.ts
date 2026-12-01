@@ -130,6 +130,8 @@ try {
       holdId: hold.holdId,
       customer,
       reminderChannels: ['whatsapp'],
+      // One customer who reads Urdu, to show both languages in the dashboard and messages.
+      language: index === 1 ? 'ur' : 'en',
     });
   }
 

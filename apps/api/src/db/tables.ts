@@ -1,4 +1,4 @@
-import type { ReminderChannel } from '@appt/shared';
+import type { CustomerLanguage, ReminderChannel } from '@appt/shared';
 
 /**
  * Row types for each table, in camelCase (createDb() maps to snake_case).
@@ -101,6 +101,8 @@ export type AppointmentRow = {
   priceMinor: number;
   currency: string;
   reminderChannels: ReminderChannel[];
+  /** The customer's messages are in this language. */
+  language: CustomerLanguage;
   notes: string | null;
   cancelReason: string | null;
   confirmedAt: Date | null;
@@ -136,6 +138,37 @@ export type ReminderRow = {
   sendAt: Date;
   status: ReminderStatus;
   attempts: number;
+  lastError: string | null;
+  providerMessageId: string | null;
+  sentAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type MessageKind = 'booking_confirmed' | 'booking_cancelled' | 'booking_moved';
+
+/** Channels that carry text messages. Voice calls are reminders only (phase B6). */
+export type MessageChannel = 'whatsapp' | 'sms';
+
+/** pending covers waiting for a retry too; failed means every attempt failed. */
+export type MessageStatus = 'pending' | 'sent' | 'failed';
+
+export type MessageRow = {
+  id: string;
+  businessId: string;
+  appointmentId: string;
+  kind: MessageKind;
+  channel: MessageChannel;
+  /** +923001234567 */
+  toPhone: string;
+  language: CustomerLanguage;
+  /** The text as sent by SMS. */
+  body: string;
+  /** The values that fill the WhatsApp template, in order. */
+  params: string[];
+  status: MessageStatus;
+  attempts: number;
+  nextAttemptAt: Date;
   lastError: string | null;
   providerMessageId: string | null;
   sentAt: Date | null;
@@ -186,6 +219,7 @@ declare module 'knex/types/tables' {
     appointments: AppointmentRow;
     appointment_events: AppointmentEventRow;
     reminders: ReminderRow;
+    messages: MessageRow;
     features: FeatureRow;
     business_features: BusinessFeatureRow;
     feature_audit_log: FeatureAuditLogRow;

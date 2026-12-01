@@ -4,6 +4,7 @@ import {
   canChangeStatus,
   normalizePhone,
   type AppointmentStatus as OwnerVisibleStatus,
+  type CustomerLanguage,
 } from '@appt/shared';
 import { isPgError, PG_EXCLUSION_VIOLATION, type Knex } from '../../db/knex.js';
 import type { Actor, AppointmentStatus, ReminderChannel } from '../../db/tables.js';
@@ -79,6 +80,8 @@ export type ConfirmInput = {
   holdId: string;
   customer: { name: string; phone: string };
   reminderChannels: ReminderChannel[];
+  /** The customer's messages are in this language. English unless given. */
+  language?: CustomerLanguage;
   notes?: string | null;
   now?: Date;
 };
@@ -117,6 +120,7 @@ export async function confirmHold(db: Knex, input: ConfirmInput): Promise<Confir
       refCode,
       manageTokenHash: hashToken(manageToken),
       reminderChannels: [...new Set(input.reminderChannels)],
+      language: input.language ?? 'en',
       notes: input.notes?.trim() || null,
       holdExpiresAt: null,
       confirmedAt: now,
@@ -290,6 +294,8 @@ export type ManualBookingInput = {
   startsAt: Date;
   customer: { name: string; phone: string };
   reminderChannels: ReminderChannel[];
+  /** The customer's messages are in this language. English unless given. */
+  language?: CustomerLanguage;
   notes?: string | null;
   changedBy: ChangedBy;
   now?: Date;
@@ -303,7 +309,7 @@ export type ManualBookingInput = {
 export async function createManualBooking(
   db: Knex,
   input: ManualBookingInput,
-): Promise<{ appointmentId: string }> {
+): Promise<{ appointmentId: string; manageToken: string }> {
   const now = input.now ?? new Date();
   const phone = normalizePhone(input.customer.phone);
   if (!phone) throw new AppError(400, ErrorCodes.VALIDATION, 'Phone number is not valid');
@@ -322,7 +328,8 @@ export async function createManualBooking(
 
     const customerId = await upsertCustomer(trx, input.businessId, { name, phone });
     const refCode = await generateUniqueRefCode(trx);
-    // No manage-link token yet: the customer gets their link when messaging arrives (phase B5a).
+    // The customer gets the manage link in their confirmation message, like any booking.
+    const manageToken = generateToken();
     const appointmentId = await withSlotTakenError(() =>
       insertConfirmedAppointment(trx, {
         businessId: input.businessId,
@@ -330,9 +337,11 @@ export async function createManualBooking(
         customerId,
         range: slot,
         refCode,
+        manageTokenHash: hashToken(manageToken),
         priceMinor: service.priceMinor,
         currency: service.currency,
         reminderChannels: [...new Set(input.reminderChannels)],
+        language: input.language ?? 'en',
         notes: input.notes?.trim() || null,
         confirmedAt: now,
       }),
@@ -345,7 +354,7 @@ export async function createManualBooking(
       actorUserId: input.changedBy.userId,
       data: { source: 'dashboard' },
     });
-    return { appointmentId };
+    return { appointmentId, manageToken };
   });
 }
 

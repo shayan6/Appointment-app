@@ -33,7 +33,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
   app.patch('/appointments/:id', async (request) => {
     const appointmentId = parseIdParam(request.params);
     const body = statusChangeRequest.parse(request.body);
-    return changeStatus(app.db, await requireOwnBusiness(request), {
+    return changeStatus(app.db, app.messaging, await requireOwnBusiness(request), {
       appointmentId,
       status: body.status,
       reason: body.status === 'cancelled' ? body.reason : null,
@@ -44,7 +44,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
   app.post('/appointments/:id/reschedule', async (request) => {
     const appointmentId = parseIdParam(request.params);
     const { startsAt } = rescheduleRequest.parse(request.body);
-    return reschedule(app.db, await requireOwnBusiness(request), {
+    return reschedule(app.db, app.messaging, await requireOwnBusiness(request), {
       appointmentId,
       startsAt,
       changedBy: owner(request),
@@ -56,6 +56,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
     const appointment = await bookManually(
       app.db,
       app.features,
+      app.messaging,
       await requireOwnBusiness(request),
       {
         ...body,

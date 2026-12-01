@@ -3,6 +3,7 @@ import {
   REMINDER_CHANNEL_FEATURES,
   type AppointmentDetail,
   type AppointmentsResponse,
+  type CustomerLanguage,
   type OwnerAppointment,
   type OwnerSlotsResponse,
   type StatusChangeTarget,
@@ -18,6 +19,7 @@ import {
   type ChangedBy,
 } from '../bookings/bookings.service.js';
 import type { FeatureService } from '../features/features.service.js';
+import type { MessagingService } from '../messaging/messaging.service.js';
 import { OWNER_MIN_NOTICE_MINUTES, getSlots } from '../slots/slots.service.js';
 import {
   findAppointmentHistory,
@@ -66,8 +68,10 @@ export async function getAppointment(
   };
 }
 
+/** Cancel, completed or no-show. The customer is told about a cancellation. */
 export async function changeStatus(
   db: Knex,
+  messaging: MessagingService,
   business: BusinessRow,
   input: {
     appointmentId: string;
@@ -78,11 +82,20 @@ export async function changeStatus(
 ): Promise<AppointmentDetail> {
   await assertBooked(db, business, input.appointmentId);
   await changeAppointmentStatus(db, { businessId: business.id, ...input });
+  if (input.status === 'cancelled') {
+    await messaging.queueChangeNotice({
+      businessId: business.id,
+      appointmentId: input.appointmentId,
+      kind: 'booking_cancelled',
+    });
+  }
   return getAppointment(db, business, input.appointmentId);
 }
 
+/** Moves the appointment; the customer gets a message with the new time. */
 export async function reschedule(
   db: Knex,
+  messaging: MessagingService,
   business: BusinessRow,
   input: { appointmentId: string; startsAt: string; changedBy: ChangedBy },
 ): Promise<AppointmentDetail> {
@@ -93,16 +106,23 @@ export async function reschedule(
     startsAt: new Date(input.startsAt),
     changedBy: input.changedBy,
   });
+  await messaging.queueChangeNotice({
+    businessId: business.id,
+    appointmentId: input.appointmentId,
+    kind: 'booking_moved',
+  });
   return getAppointment(db, business, input.appointmentId);
 }
 
 /**
  * A booking by phone or for a walk-in. Reminder channels must be switched on
- * for the business, as in the booking app.
+ * for the business, as in the booking app. The customer gets the same
+ * confirmation message, with their manage link.
  */
 export async function bookManually(
   db: Knex,
   features: FeatureService,
+  messaging: MessagingService,
   business: BusinessRow,
   input: {
     serviceId: string;
@@ -110,6 +130,7 @@ export async function bookManually(
     name: string;
     phone: string;
     reminderChannels: ReminderChannel[];
+    language: CustomerLanguage;
     notes: string | null;
     changedBy: ChangedBy;
   },
@@ -117,15 +138,17 @@ export async function bookManually(
   for (const channel of input.reminderChannels) {
     await features.assertFeatureEnabled(business.id, REMINDER_CHANNEL_FEATURES[channel]);
   }
-  const { appointmentId } = await createManualBooking(db, {
+  const { appointmentId, manageToken } = await createManualBooking(db, {
     businessId: business.id,
     serviceId: input.serviceId,
     startsAt: new Date(input.startsAt),
     customer: { name: input.name, phone: input.phone },
     reminderChannels: input.reminderChannels,
+    language: input.language,
     notes: input.notes,
     changedBy: input.changedBy,
   });
+  await messaging.queueConfirmation({ businessId: business.id, appointmentId, manageToken });
   return getAppointment(db, business, appointmentId);
 }
 

@@ -69,9 +69,11 @@ export async function insertConfirmedAppointment(
     customerId: string;
     range: TimeRange;
     refCode: string;
+    manageTokenHash: string;
     priceMinor: number;
     currency: string;
     reminderChannels: AppointmentRow['reminderChannels'];
+    language: AppointmentRow['language'];
     notes: string | null;
     confirmedAt: Date;
   },

@@ -3,6 +3,7 @@ import {
   REMINDER_CHANNEL_FEATURES,
   type BookingPageResponse,
   type ConfirmResponse,
+  type CustomerLanguage,
   type HoldResponse,
   type ReminderChannel,
   type SlotsResponse,
@@ -10,6 +11,7 @@ import {
 import type { Knex } from '../../db/knex.js';
 import type { BusinessRow } from '../../db/tables.js';
 import type { FeatureService } from '../features/features.service.js';
+import type { MessagingService } from '../messaging/messaging.service.js';
 import { localDateOf } from '../../utils/time.js';
 import { HOLD_MINUTES, confirmHold, createHold } from '../bookings/bookings.service.js';
 import { findActiveServices } from '../services/services.repository.js';
@@ -97,16 +99,19 @@ export async function holdTime(
 /**
  * Confirms a hold. Each reminder channel must be switched on for the business;
  * otherwise 403 FEATURE_DISABLED, whatever the booking app showed.
+ * Then queues the confirmation message with the manage link.
  */
 export async function confirmBooking(
   db: Knex,
   features: FeatureService,
+  messaging: MessagingService,
   business: BusinessRow,
   input: {
     holdId: string;
     name: string;
     phone: string;
     reminderChannels: ReminderChannel[];
+    language: CustomerLanguage;
     notes?: string | null;
   },
 ): Promise<ConfirmResponse> {
@@ -119,7 +124,13 @@ export async function confirmBooking(
     holdId: input.holdId,
     customer: { name: input.name, phone: input.phone },
     reminderChannels: input.reminderChannels,
+    language: input.language,
     notes: input.notes,
+  });
+  await messaging.queueConfirmation({
+    businessId: business.id,
+    appointmentId: booking.appointmentId,
+    manageToken: booking.manageToken,
   });
 
   return {

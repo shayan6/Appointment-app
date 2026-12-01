@@ -4,7 +4,9 @@ import { buildApp } from './app.js';
 import { deleteExpiredSessionsTask } from './jobs/delete-expired-sessions.js';
 import { expireHoldsTask } from './jobs/expire-holds.js';
 import { startScheduler } from './jobs/scheduler.js';
+import { sendMessagesTask } from './jobs/send-messages.js';
 import { warnAboutMissingFeatures } from './modules/features/features.service.js';
+import { createWhatsAppAdapter } from './modules/messaging/whatsapp.adapter.js';
 
 const db = createDb(env.DATABASE_URL);
 const app = await buildApp({
@@ -15,6 +17,18 @@ const app = await buildApp({
   logLevel: env.LOG_LEVEL,
   prettyLogs: env.NODE_ENV === 'development',
   secureCookies: env.NODE_ENV === 'production',
+  bookingAppUrl: env.BOOKING_APP_URL,
+  // Channels left out are fake (logged, not sent). SMS stays fake until a provider is chosen.
+  messageAdapters:
+    env.WHATSAPP_PROVIDER === 'cloud-api'
+      ? {
+          whatsapp: createWhatsAppAdapter({
+            phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID ?? '',
+            accessToken: env.WHATSAPP_ACCESS_TOKEN ?? '',
+            apiVersion: env.WHATSAPP_API_VERSION,
+          }),
+        }
+      : {},
 });
 
 app.log.info(
@@ -23,6 +37,7 @@ app.log.info(
     port: env.PORT,
     host: env.HOST,
     database: describeDatabase(env.DATABASE_URL),
+    messages: { whatsapp: env.WHATSAPP_PROVIDER, sms: env.SMS_PROVIDER },
   },
   'starting API',
 );
@@ -32,7 +47,11 @@ app.log.info({ addresses: app.addresses() }, `API ready: http://localhost:${env.
 warnAboutMissingFeatures(db, app.log).catch((err) =>
   app.log.error({ err }, 'could not check feature flags at startup'),
 );
-const stopScheduler = startScheduler(app, [expireHoldsTask, deleteExpiredSessionsTask]);
+const stopScheduler = startScheduler(app, [
+  expireHoldsTask,
+  deleteExpiredSessionsTask,
+  sendMessagesTask,
+]);
 
 /**
  * Listens on IPv6 and IPv4 ('::'), so http://localhost reaches this API even when browsers

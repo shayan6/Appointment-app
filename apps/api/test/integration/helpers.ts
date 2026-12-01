@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from '../../src/db/knex.js';
+import type { MessageChannel } from '../../src/db/tables.js';
+import type { FeatureService } from '../../src/modules/features/features.service.js';
+import type {
+  MessageAdapter,
+  MessageAdapters,
+  OutgoingMessage,
+} from '../../src/modules/messaging/messaging.adapters.js';
+import { createMessagingService } from '../../src/modules/messaging/messaging.service.js';
 import { hashPassword } from '../../src/utils/passwords.js';
 import { addDays, localDateOf, localTimeToUtc, type LocalDate } from '../../src/utils/time.js';
 
@@ -99,4 +107,47 @@ export async function deleteTestBusinesses(db: Knex): Promise<void> {
     .where('slug', 'like', 'test-%')
     .andWhere('createdAt', '<', new Date(Date.now() - 60 * 60_000))
     .delete();
+}
+
+/** A logger that says nothing, for services created outside an app. */
+export const silentLog = { info() {}, warn() {}, error() {} };
+
+/**
+ * Message adapters that record what they'd send instead of sending it.
+ * Set `failNext` to make the next sends throw, as a provider outage would.
+ */
+export function createRecordingAdapters(): {
+  adapters: MessageAdapters;
+  sent: (OutgoingMessage & { channel: MessageChannel })[];
+  failNext: { count: number };
+} {
+  const sent: (OutgoingMessage & { channel: MessageChannel })[] = [];
+  const failNext = { count: 0 };
+
+  function adapterFor(channel: MessageChannel): MessageAdapter {
+    return {
+      async send(message) {
+        if (failNext.count > 0) {
+          failNext.count--;
+          throw new Error('provider unavailable');
+        }
+        sent.push({ ...message, channel });
+        return { providerMessageId: `test-${sent.length}` };
+      },
+    };
+  }
+  return { adapters: { whatsapp: adapterFor('whatsapp'), sms: adapterFor('sms') }, sent, failNext };
+}
+
+/** A messaging service with recording adapters, for tests that call services directly. */
+export function createTestMessaging(db: Knex, features: FeatureService) {
+  const recording = createRecordingAdapters();
+  const messaging = createMessagingService({
+    db,
+    features,
+    adapters: recording.adapters,
+    bookingAppUrl: 'https://book.test',
+    log: silentLog,
+  });
+  return { messaging, ...recording };
 }

@@ -16,11 +16,17 @@ import {
 } from '../../src/modules/my-booking/my-booking.service.js';
 import { MY_BOOKING_RATE_LIMIT } from '../../src/modules/my-booking/my-booking.routes.js';
 import { addMinutes } from '../../src/utils/time.js';
-import { createTestBusiness, deleteTestBusinesses, type TestBusiness } from './helpers.js';
+import {
+  createTestBusiness,
+  createTestMessaging,
+  deleteTestBusinesses,
+  type TestBusiness,
+} from './helpers.js';
 
 // Runs against the real database (migrations must be applied: npm run db:migrate).
 const db = createDb(env.DATABASE_URL);
 const features = createFeatureService(db, { log: { error() {}, warn() {} } });
+const { messaging } = createTestMessaging(db, features);
 
 afterAll(async () => {
   await deleteTestBusinesses(db);
@@ -242,15 +248,22 @@ describe('the 2-hour cut-off', () => {
     expect(view.canChange).toBe(false);
     expect(view.changeableUntil).toBeNull();
 
-    await expect(cancelMyBooking(db, features, link, lateNow)).rejects.toMatchObject({
+    await expect(cancelMyBooking(db, features, messaging, link, lateNow)).rejects.toMatchObject({
       code: 'CHANGE_TOO_LATE',
     });
     await expect(
-      rescheduleMyBooking(db, features, link, business.at('15:00').toISOString(), lateNow),
+      rescheduleMyBooking(
+        db,
+        features,
+        messaging,
+        link,
+        business.at('15:00').toISOString(),
+        lateNow,
+      ),
     ).rejects.toMatchObject({ code: 'CHANGE_TOO_LATE' });
 
     // Just before the cut-off it still works.
-    const cancelled = await cancelMyBooking(db, features, link, business.at('09:59'));
+    const cancelled = await cancelMyBooking(db, features, messaging, link, business.at('09:59'));
     expect(cancelled.booking.status).toBe('cancelled');
   });
 
@@ -262,6 +275,7 @@ describe('the 2-hour cut-off', () => {
       rescheduleMyBooking(
         db,
         features,
+        messaging,
         link,
         business.at('10:30').toISOString(),
         business.at('10:00'),

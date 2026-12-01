@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { money } from './booking-page';
 import { customerName, customerPhone } from './booking';
+import { customerLanguage } from './languages';
 import { reminderChannel } from './reminders';
 import { localDate, slotDay } from './slots';
 
@@ -172,6 +173,8 @@ export const manualBookingRequest = z.object({
     .max(500)
     .nullish()
     .transform((value) => (value ? value : null)),
+  /** The language for the customer's messages. */
+  language: customerLanguage.default('en'),
 });
 
 // ── Slots for the owner ─────────────────────────────────────────────────

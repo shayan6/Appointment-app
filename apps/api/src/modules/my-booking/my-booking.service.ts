@@ -17,6 +17,7 @@ import { hashToken } from '../../utils/tokens.js';
 import { cancelAppointment, rescheduleAppointment } from '../bookings/bookings.service.js';
 import { findBusinessById } from '../businesses/businesses.repository.js';
 import type { FeatureService } from '../features/features.service.js';
+import type { MessagingService } from '../messaging/messaging.service.js';
 import { getSlots } from '../slots/slots.service.js';
 import { findBookingByRefCode, type MyBookingRow } from './my-booking.repository.js';
 
@@ -25,7 +26,7 @@ export type ManageLink = { ref: string; token: string };
 
 /**
  * The booking behind a manage link. Anything wrong (unknown reference, wrong
- * or missing token, a booking made in the dashboard without a link) is the
+ * or missing token, a dashboard booking from before links were sent) is the
  * same 404, so the answer never says whether a reference exists.
  */
 async function findByLink(db: Knex, link: ManageLink) {
@@ -55,10 +56,14 @@ export async function getMyBooking(
   return toResponse(row, status, business, await features.getEnabledFeatures(business.id), now);
 }
 
-/** The customer cancels. Allowed until the cut-off; the time is free for others at once. */
+/**
+ * The customer cancels. Allowed until the cut-off; the time is free for others at once.
+ * They get a message confirming it, as a record.
+ */
 export async function cancelMyBooking(
   db: Knex,
   features: FeatureService,
+  messaging: MessagingService,
   link: ManageLink,
   now = new Date(),
 ): Promise<MyBookingResponse> {
@@ -70,13 +75,22 @@ export async function cancelMyBooking(
     changedBy: { actor: 'customer' },
     now,
   });
+  await messaging.queueChangeNotice({
+    businessId: business.id,
+    appointmentId: row.id,
+    kind: 'booking_cancelled',
+  });
   return getMyBooking(db, features, link, now);
 }
 
-/** The customer moves to another free time, with the same rules as booking (an hour's notice). */
+/**
+ * The customer moves to another free time, with the same rules as booking (an hour's notice).
+ * They get a message with the new time.
+ */
 export async function rescheduleMyBooking(
   db: Knex,
   features: FeatureService,
+  messaging: MessagingService,
   link: ManageLink,
   startsAt: string,
   now = new Date(),
@@ -89,6 +103,11 @@ export async function rescheduleMyBooking(
     startsAt: new Date(startsAt),
     changedBy: { actor: 'customer' },
     now,
+  });
+  await messaging.queueChangeNotice({
+    businessId: business.id,
+    appointmentId: row.id,
+    kind: 'booking_moved',
   });
   return getMyBooking(db, features, link, now);
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizePhone } from './phone';
+import { customerLanguage } from './languages';
 import { reminderChannel } from './reminders';
 
 /** POST /public/b/:slug/holds */
@@ -36,6 +37,8 @@ export const confirmRequest = z.object({
     .default([])
     .transform((channels) => [...new Set(channels)]),
   notes: z.string().trim().max(500).nullish(),
+  /** The language the customer booked in; their messages use it. */
+  language: customerLanguage.default('en'),
 });
 
 export const confirmResponse = z.object({
