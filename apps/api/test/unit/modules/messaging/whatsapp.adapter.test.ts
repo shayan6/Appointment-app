@@ -61,4 +61,41 @@ describe('WhatsApp adapter', () => {
     respondWith(200, { messages: [] });
     await expect(adapter.send(message)).rejects.toThrow(/no id/);
   });
+
+  it('fails, so the message is retried, when Meta can’t be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed');
+      }),
+    );
+    await expect(adapter.send(message)).rejects.toThrow('fetch failed');
+  });
+
+  it('fails without details when the error answer isn’t JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>Bad gateway</html>', { status: 502 })),
+    );
+    await expect(adapter.send(message)).rejects.toThrow(/502.*no details/);
+  });
+
+  it('gives up on a request Meta doesn’t answer, instead of waiting forever', async () => {
+    const fetchMock = respondWith(200, { messages: [{ id: 'wamid.ABC' }] });
+    await adapter.send(message);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('uses the configured Graph API version and number', async () => {
+    const fetchMock = respondWith(200, { messages: [{ id: 'wamid.ABC' }] });
+    const other = createWhatsAppAdapter({
+      phoneNumberId: '999',
+      accessToken: 't',
+      apiVersion: 'v24.0',
+    });
+    await other.send(message);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toBe('https://graph.facebook.com/v24.0/999/messages');
+  });
 });

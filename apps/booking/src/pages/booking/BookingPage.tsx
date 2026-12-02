@@ -36,7 +36,11 @@ import {
   stepNumber,
   type BookingStep,
 } from '../../utils/booking-steps';
-import { emptyContactDetails, type ContactDetails } from '../../utils/contact-details';
+import {
+  emptyContactDetails,
+  toConfirmRequest,
+  type ContactDetails,
+} from '../../utils/contact-details';
 
 export interface BookingPageProps {
   slug: string;
@@ -122,14 +126,7 @@ export function BookingPage({ slug }: BookingPageProps) {
     setIsBusy(true);
     setConfirmError(null);
     try {
-      const result = await confirmBooking(slug, hold.holdId, {
-        name: contact.name,
-        phone: contact.phone,
-        reminderChannels: contact.reminderChannels,
-        notes: contact.notes.trim() || null,
-        // Their confirmation and other messages come in the language they booked in.
-        language,
-      });
+      const result = await confirmBooking(slug, hold.holdId, toConfirmRequest(contact, language));
       setBooking(result);
       setHold(null);
       setStep('done');

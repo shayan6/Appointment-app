@@ -59,4 +59,26 @@ describe('renderMessage', () => {
       renderMessage('booking_confirmed', 'en', { ...facts, manageLink: undefined }),
     ).toThrow();
   });
+
+  it('uses the business’s calendar day, not UTC’s', () => {
+    // 00:30 on Friday 4 Dec in Karachi is still Thursday 3 Dec in UTC.
+    const { params } = renderMessage('booking_moved', 'en', {
+      ...facts,
+      startsAt: new Date('2026-12-03T19:30:00Z'),
+    });
+    expect(params[2]).toMatch(/Fri.*4.*Dec/);
+    expect(params[3]).toMatch(/^12:30\s?am$/i);
+  });
+
+  it('puts the manage link into the Urdu confirmation unchanged', () => {
+    const { body } = renderMessage('booking_confirmed', 'ur', facts);
+    expect(body).toContain('https://book.example.pk/m/K7P-4QX?t=secret');
+    expect(body).toContain('کنفرم');
+  });
+
+  it('leaves the link out of change notices', () => {
+    for (const kind of ['booking_cancelled', 'booking_moved'] as const) {
+      expect(renderMessage(kind, 'en', facts).body).not.toContain('?t=');
+    }
+  });
 });

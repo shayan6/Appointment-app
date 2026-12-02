@@ -1,9 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { confirmResponse, holdResponse, type CustomerLanguage } from '@appt/shared';
 import { env } from '../../src/env.js';
-import { buildApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
-import type { ReminderChannel } from '../../src/db/tables.js';
 import {
   createFeatureService,
   type FeatureService,
@@ -13,8 +10,8 @@ import { addMinutes } from '../../src/utils/time.js';
 import {
   createRecordingAdapters,
   createTestBusiness,
-  createTestOwner,
   deleteTestBusinesses,
+  setupMessagingTest,
   silentLog,
   type TestBusiness,
 } from './helpers.js';
@@ -28,61 +25,8 @@ afterAll(async () => {
   await db.destroy();
 });
 
-type Method = 'GET' | 'POST' | 'PATCH';
-
-/** A test business with its owner logged in, on an app whose messages are recorded. */
-async function setup() {
-  const business = await createTestBusiness(db);
-  const owner = await createTestOwner(db, business);
-  const recording = createRecordingAdapters();
-  const server = await buildApp({
-    db,
-    corsOrigins: [],
-    logLevel: 'silent',
-    messageAdapters: recording.adapters,
-    bookingAppUrl: 'https://book.test/',
-  });
-  const login = await server.inject({
-    method: 'POST',
-    url: '/auth/login',
-    payload: { email: owner.email, password: owner.password },
-  });
-  const cookie = String(login.headers['set-cookie']).split(';')[0] ?? '';
-  function asOwner(method: Method, url: string, payload?: object) {
-    return server.inject({ method, url, payload, headers: { cookie } });
-  }
-
-  /** Books through the booking app, as a customer does. */
-  async function customerBooks(
-    time: string,
-    options: { reminderChannels?: ReminderChannel[]; language?: CustomerLanguage } = {},
-  ) {
-    const hold = await server.inject({
-      method: 'POST',
-      url: `/public/b/${business.slug}/holds`,
-      payload: { serviceId: business.serviceId, startsAt: business.at(time).toISOString() },
-    });
-    const { holdId } = holdResponse.parse(hold.json());
-    const confirm = await server.inject({
-      method: 'POST',
-      url: `/public/b/${business.slug}/holds/${holdId}/confirm`,
-      payload: {
-        name: 'Ayesha Khan',
-        phone: '0300 1234567',
-        reminderChannels: options.reminderChannels ?? ['whatsapp'],
-        ...(options.language ? { language: options.language } : {}),
-      },
-    });
-    expect(confirm.statusCode).toBe(200);
-    return confirmResponse.parse(confirm.json());
-  }
-
-  async function appointmentIdOf(refCode: string): Promise<string> {
-    const row = await db('appointments').where({ refCode }).first('id');
-    return row!.id;
-  }
-
-  return { business, server, asOwner, customerBooks, appointmentIdOf, ...recording };
+function setup() {
+  return setupMessagingTest(db);
 }
 
 /** This business's messages, oldest first. Other test files' messages are left alone. */

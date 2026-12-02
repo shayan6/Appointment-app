@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { emptyContactDetails, validateContactDetails } from '../../src/utils/contact-details';
+import { confirmRequest } from '@appt/shared';
+import {
+  emptyContactDetails,
+  toConfirmRequest,
+  validateContactDetails,
+} from '../../src/utils/contact-details';
 
 describe('emptyContactDetails', () => {
   it('ticks the first channel the business offers, or none', () => {
@@ -25,6 +30,30 @@ describe('validateContactDetails', () => {
       name: 'details.nameRequired',
       phone: 'details.phoneInvalid',
       notes: 'details.notesTooLong',
+    });
+  });
+});
+
+describe('toConfirmRequest', () => {
+  const details = {
+    name: 'Ayesha Khan',
+    phone: '0300 1234567',
+    reminderChannels: ['whatsapp' as const],
+    notes: '  ',
+  };
+
+  it('sends the language the customer is using, for their messages', () => {
+    expect(toConfirmRequest(details, 'ur').language).toBe('ur');
+    expect(toConfirmRequest(details, 'en').language).toBe('en');
+  });
+
+  it('sends empty notes as none, and is accepted by the API’s schema', () => {
+    const request = toConfirmRequest(details, 'ur');
+    expect(request.notes).toBeNull();
+    expect(confirmRequest.parse(request)).toMatchObject({
+      name: 'Ayesha Khan',
+      reminderChannels: ['whatsapp'],
+      language: 'ur',
     });
   });
 });

@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { expect } from 'vitest';
+import { confirmResponse, holdResponse, type CustomerLanguage } from '@appt/shared';
+import { buildApp } from '../../src/app.js';
 import type { Knex } from '../../src/db/knex.js';
-import type { MessageChannel } from '../../src/db/tables.js';
+import type { MessageChannel, ReminderChannel } from '../../src/db/tables.js';
 import type { FeatureService } from '../../src/modules/features/features.service.js';
 import type {
   MessageAdapter,
@@ -150,4 +153,64 @@ export function createTestMessaging(db: Knex, features: FeatureService) {
     log: silentLog,
   });
   return { messaging, ...recording };
+}
+
+type Method = 'GET' | 'POST' | 'PATCH';
+
+/**
+ * For message tests: a test business with its owner logged in, on an app whose
+ * messages are recorded, plus helpers to book as a customer and act as the owner.
+ */
+export async function setupMessagingTest(db: Knex) {
+  const business = await createTestBusiness(db);
+  const owner = await createTestOwner(db, business);
+  const recording = createRecordingAdapters();
+  const server = await buildApp({
+    db,
+    corsOrigins: [],
+    logLevel: 'silent',
+    messageAdapters: recording.adapters,
+    bookingAppUrl: 'https://book.test/',
+  });
+  const login = await server.inject({
+    method: 'POST',
+    url: '/auth/login',
+    payload: { email: owner.email, password: owner.password },
+  });
+  const cookie = String(login.headers['set-cookie']).split(';')[0] ?? '';
+  function asOwner(method: Method, url: string, payload?: object) {
+    return server.inject({ method, url, payload, headers: { cookie } });
+  }
+
+  /** Books through the booking app, as a customer does. */
+  async function customerBooks(
+    time: string,
+    options: { reminderChannels?: ReminderChannel[]; language?: CustomerLanguage } = {},
+  ) {
+    const hold = await server.inject({
+      method: 'POST',
+      url: `/public/b/${business.slug}/holds`,
+      payload: { serviceId: business.serviceId, startsAt: business.at(time).toISOString() },
+    });
+    const { holdId } = holdResponse.parse(hold.json());
+    const confirm = await server.inject({
+      method: 'POST',
+      url: `/public/b/${business.slug}/holds/${holdId}/confirm`,
+      payload: {
+        name: 'Ayesha Khan',
+        phone: '0300 1234567',
+        reminderChannels: options.reminderChannels ?? ['whatsapp'],
+        ...(options.language ? { language: options.language } : {}),
+      },
+    });
+    expect(confirm.statusCode).toBe(200);
+    return confirmResponse.parse(confirm.json());
+  }
+
+  async function appointmentIdOf(refCode: string): Promise<string> {
+    const row = await db('appointments').where({ refCode }).first('id');
+    return row!.id;
+  }
+
+  return { business, server, asOwner, customerBooks, appointmentIdOf, ...recording };
 }

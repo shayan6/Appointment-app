@@ -9,12 +9,28 @@ describe('maskPhone', () => {
   it('keeps the start and the last digits only', () => {
     expect(maskPhone('+923001234567')).toBe('+92300****567');
   });
+
+  it('hides a number too short to mask safely completely', () => {
+    expect(maskPhone('+92300')).toBe('****');
+  });
 });
 
 describe('hideManageTokens', () => {
   it('removes the secret from manage links', () => {
     expect(hideManageTokens('Change it: https://book.pk/m/K7P-4QX?t=abc_DEF-123 thanks')).toBe(
       'Change it: https://book.pk/m/K7P-4QX?t=… thanks',
+    );
+  });
+
+  it('hides every secret, also after other query parameters', () => {
+    expect(hideManageTokens('a https://x.pk/m/A?lang=ur&t=one b https://x.pk/m/B?t=two')).toBe(
+      'a https://x.pk/m/A?lang=ur&t=… b https://x.pk/m/B?t=…',
+    );
+  });
+
+  it('leaves text without a link alone', () => {
+    expect(hideManageTokens('Your booking K7P-4QX is cancelled.')).toBe(
+      'Your booking K7P-4QX is cancelled.',
     );
   });
 });

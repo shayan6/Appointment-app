@@ -1,4 +1,5 @@
-import { normalizePhone, type ReminderChannel } from '@appt/shared';
+import { normalizePhone, type ConfirmRequest, type ReminderChannel } from '@appt/shared';
+import type { Language } from '../i18n/languages';
 import type { MessageKey } from '../i18n/messages';
 
 /** What the customer types on step 3. Kept as typed; the API normalises the phone number. */
@@ -34,4 +35,18 @@ export function validateContactDetails(details: ContactDetails): ContactErrors {
   if (normalizePhone(details.phone) === null) errors.phone = 'details.phoneInvalid';
   if (details.notes.trim().length > NOTES_MAX_LENGTH) errors.notes = 'details.notesTooLong';
   return errors;
+}
+
+/**
+ * What goes to the API on confirm. The language is the one the customer is
+ * using, so their confirmation and later messages come in it.
+ */
+export function toConfirmRequest(details: ContactDetails, language: Language): ConfirmRequest {
+  return {
+    name: details.name,
+    phone: details.phone,
+    reminderChannels: details.reminderChannels,
+    notes: details.notes.trim() || null,
+    language,
+  };
 }
