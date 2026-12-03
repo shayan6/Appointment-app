@@ -85,7 +85,9 @@ const en = {
   'done.hint': 'See you at {business}.',
   'done.reference': 'Your reference',
   'done.referenceHint': 'Quote this if you contact the business.',
-  'done.reminders': 'We’ll remind you the day before by {channels} on {phone}.',
+  'done.reminders': 'We’ll remind you on {date} at {time} by {channels} on {phone}.',
+  'done.remindersTooSoon':
+    'Your appointment is soon, so there won’t be a reminder. Please note the time.',
   'done.noReminders': 'You won’t get a reminder, so please note the time.',
   'done.addToCalendar': 'Add to calendar',
   'done.bookAnother': 'Book another appointment',
@@ -225,7 +227,9 @@ const ur: Record<MessageKey, string> = {
   'done.hint': '{business} میں آپ کا انتظار رہے گا۔',
   'done.reference': 'آپ کا ریفرنس',
   'done.referenceHint': 'کاروبار سے رابطہ کرتے وقت یہ ریفرنس بتائیں۔',
-  'done.reminders': 'ہم ایک دن پہلے {phone} پر {channels} کے ذریعے یاد دہانی کرائیں گے۔',
+  'done.reminders': 'ہم {date} کو {time} بجے {phone} پر {channels} کے ذریعے یاد دہانی کرائیں گے۔',
+  'done.remindersTooSoon':
+    'آپ کی اپائنٹمنٹ قریب ہے، اس لیے یاد دہانی نہیں بھیجی جائے گی۔ براہِ کرم وقت نوٹ کر لیں۔',
   'done.noReminders': 'آپ کو یاد دہانی نہیں ملے گی، اس لیے براہِ کرم وقت نوٹ کر لیں۔',
   'done.addToCalendar': 'کیلنڈر میں شامل کریں',
   'done.bookAnother': 'ایک اور اپائنٹمنٹ بک کریں',

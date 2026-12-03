@@ -7,7 +7,7 @@ export interface UiReminderBadgesProps {
   reminders: AppointmentReminder[];
 }
 
-/** Each reminder the customer chose, with how far it has got: "WhatsApp · Not scheduled". */
+/** Each reminder the customer chose, with how far it has got: "WhatsApp · Scheduled". */
 export function UiReminderBadges({ reminders }: UiReminderBadgesProps) {
   if (reminders.length === 0) return <Typography.Text type="secondary">None</Typography.Text>;
 

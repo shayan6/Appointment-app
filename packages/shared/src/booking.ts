@@ -51,6 +51,8 @@ export const confirmResponse = z.object({
   /** The phone number as stored: +923001234567 */
   phone: z.string(),
   reminderChannels: z.array(reminderChannel),
+  /** When the reminder goes out; null when there's none (no channel chosen, or booked too late). */
+  reminderSendAt: z.string().datetime().nullable(),
 });
 
 export type HoldRequest = z.infer<typeof holdRequest>;

@@ -130,7 +130,8 @@ export async function bookManually(
     name: string;
     phone: string;
     reminderChannels: ReminderChannel[];
-    language: CustomerLanguage;
+    /** The business's message language unless given. */
+    language?: CustomerLanguage;
     notes: string | null;
     changedBy: ChangedBy;
   },
@@ -144,7 +145,7 @@ export async function bookManually(
     startsAt: new Date(input.startsAt),
     customer: { name: input.name, phone: input.phone },
     reminderChannels: input.reminderChannels,
-    language: input.language,
+    language: input.language ?? business.messageLanguage,
     notes: input.notes,
     changedBy: input.changedBy,
   });

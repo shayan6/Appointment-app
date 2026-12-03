@@ -21,3 +21,15 @@ export function enabledReminderChannels(features: readonly string[]): ReminderCh
     features.includes(REMINDER_CHANNEL_FEATURES[channel]),
   );
 }
+
+/**
+ * When a business's reminders go out, in its own time zone: 24 hours before the
+ * appointment, or at 10:00 or 18:00 the day before. The default is 18:00.
+ */
+export const REMINDER_SEND_TIMES = ['24_hours_before', 'day_before_10', 'day_before_18'] as const;
+
+export type ReminderSendTime = (typeof REMINDER_SEND_TIMES)[number];
+
+export const reminderSendTime = z.enum(REMINDER_SEND_TIMES);
+
+export const DEFAULT_REMINDER_SEND_TIME: ReminderSendTime = 'day_before_18';

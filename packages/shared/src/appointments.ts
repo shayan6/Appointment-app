@@ -60,7 +60,10 @@ export function availableActions(
 
 // ── Appointments ────────────────────────────────────────────────────────
 
-/** A reminder's progress: null while not yet scheduled (reminders come in phase B5b). */
+/**
+ * A reminder's progress. null when there's no reminder for that channel: booked
+ * too late for one, or a voice call (phase B6).
+ */
 export const reminderState = z.enum([
   'scheduled',
   'sent',
@@ -173,8 +176,8 @@ export const manualBookingRequest = z.object({
     .max(500)
     .nullish()
     .transform((value) => (value ? value : null)),
-  /** The language for the customer's messages. */
-  language: customerLanguage.default('en'),
+  /** The language for the customer's messages. The business's message language unless given. */
+  language: customerLanguage.optional(),
 });
 
 // ── Slots for the owner ─────────────────────────────────────────────────

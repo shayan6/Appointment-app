@@ -1,4 +1,4 @@
-import type { CustomerLanguage, ReminderChannel } from '@appt/shared';
+import type { CustomerLanguage, ReminderChannel, ReminderSendTime } from '@appt/shared';
 
 /**
  * Row types for each table, in camelCase (createDb() maps to snake_case).
@@ -14,6 +14,10 @@ export type BusinessRow = {
   address: string | null;
   phone: string | null;
   timezone: string;
+  /** When reminders go out, in the business's time zone. */
+  reminderSendTime: ReminderSendTime;
+  /** Messages to customers whose own language isn't known (dashboard bookings) use this. */
+  messageLanguage: CustomerLanguage;
   createdAt: Date;
   updatedAt: Date;
 };

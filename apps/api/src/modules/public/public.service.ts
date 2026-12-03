@@ -140,5 +140,6 @@ export async function confirmBooking(
     endsAt: booking.endsAt.toISOString(),
     phone: booking.phone,
     reminderChannels: input.reminderChannels,
+    reminderSendAt: booking.reminderSendAt?.toISOString() ?? null,
   };
 }

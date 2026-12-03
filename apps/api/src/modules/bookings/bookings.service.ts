@@ -13,6 +13,7 @@ import { generateRefCode } from '../../utils/ref-code.js';
 import { addMinutes } from '../../utils/time.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
 import { upsertCustomer } from '../customers/customers.repository.js';
+import { scheduleReminders } from '../reminders/reminders.service.js';
 import { OWNER_MIN_NOTICE_MINUTES, assertSlotBookable } from '../slots/slots.service.js';
 import {
   cancelScheduledReminders,
@@ -95,6 +96,8 @@ export type ConfirmedBooking = {
   endsAt: Date;
   /** As stored: +923001234567 */
   phone: string;
+  /** When the reminder goes out; null when there's none. */
+  reminderSendAt: Date | null;
 };
 
 /** Turns a hold into a confirmed appointment with a booking reference. */
@@ -131,6 +134,13 @@ export async function confirmHold(db: Knex, input: ConfirmInput): Promise<Confir
       type: 'confirmed',
       actor: 'customer',
     });
+    const reminderSendAt = await scheduleReminders(trx, {
+      businessId: input.businessId,
+      appointmentId: hold.id,
+      startsAt: hold.startsAt,
+      reminderChannels: input.reminderChannels,
+      now,
+    });
 
     return {
       appointmentId: hold.id,
@@ -139,6 +149,7 @@ export async function confirmHold(db: Knex, input: ConfirmInput): Promise<Confir
       startsAt: hold.startsAt,
       endsAt: hold.endsAt,
       phone,
+      reminderSendAt,
     };
   });
 }
@@ -282,7 +293,14 @@ export async function rescheduleAppointment(
         to: slot.startsAt.toISOString(),
       },
     });
-    // Reminders move with the appointment once reminder scheduling exists (phase B5b).
+    // The reminders move with the appointment (sent ones are replaced: the time is new).
+    await scheduleReminders(trx, {
+      businessId: input.businessId,
+      appointmentId: appointment.id,
+      startsAt: slot.startsAt,
+      reminderChannels: appointment.reminderChannels,
+      now,
+    });
 
     return { startsAt: slot.startsAt, endsAt: slot.endsAt };
   });
@@ -353,6 +371,13 @@ export async function createManualBooking(
       actor: input.changedBy.actor,
       actorUserId: input.changedBy.userId,
       data: { source: 'dashboard' },
+    });
+    await scheduleReminders(trx, {
+      businessId: input.businessId,
+      appointmentId,
+      startsAt: slot.startsAt,
+      reminderChannels: input.reminderChannels,
+      now,
     });
     return { appointmentId, manageToken };
   });

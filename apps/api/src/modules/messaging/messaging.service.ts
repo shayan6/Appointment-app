@@ -6,17 +6,13 @@ import { addMinutes } from '../../utils/time.js';
 import type { FeatureService } from '../features/features.service.js';
 import { renderMessage } from './message-texts.js';
 import type { MessageAdapters } from './messaging.adapters.js';
+import { retryDelayMinutes } from './retry-policy.js';
 import {
   claimDueMessage,
   findBookingForMessage,
   insertMessage,
   updateMessage,
 } from './messaging.repository.js';
-
-/** A message is tried this many times in all before it counts as failed. */
-export const MAX_SEND_ATTEMPTS = 3;
-/** Wait before the 2nd and 3rd tries, so a provider's short outage passes. */
-const RETRY_DELAYS_MINUTES = [1, 5];
 
 export type MessagingOptions = {
   db: Knex;
@@ -132,8 +128,8 @@ export function createMessagingService(options: MessagingOptions) {
         });
       } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
-        const retryInMinutes = RETRY_DELAYS_MINUTES[attempts - 1];
-        const isFinal = attempts >= MAX_SEND_ATTEMPTS || retryInMinutes === undefined;
+        const retryInMinutes = retryDelayMinutes(attempts);
+        const isFinal = retryInMinutes === null;
         log.warn(
           { messageId: message.id, channel: message.channel, attempts, error, isFinal },
           'message could not be sent',

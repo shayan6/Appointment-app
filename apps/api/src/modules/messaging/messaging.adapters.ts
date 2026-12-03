@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyBaseLogger } from 'fastify';
 import type { CustomerLanguage } from '@appt/shared';
-import type { MessageChannel, MessageKind } from '../../db/tables.js';
+import type { MessageChannel } from '../../db/tables.js';
+import type { MessageTemplate } from './message-texts.js';
 
 export type OutgoingMessage = {
   /** +923001234567 */
   to: string;
-  kind: MessageKind;
+  /** Also the name of the WhatsApp template. */
+  kind: MessageTemplate;
   language: CustomerLanguage;
   /** The full text, for SMS. */
   body: string;

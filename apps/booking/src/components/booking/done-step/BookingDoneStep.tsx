@@ -9,7 +9,13 @@ import { useI18n } from '../../../i18n/useI18n';
 import { buildManageLink } from '../../../utils/booking-link';
 import { BOOKING_STEPS, STEP_TITLES, stepNumber } from '../../../utils/booking-steps';
 import { CHANNEL_LABELS } from '../../../utils/contact-details';
-import { formatList, formatPhone, isolate } from '../../../utils/format';
+import {
+  formatInstantDate,
+  formatList,
+  formatPhone,
+  formatTime,
+  isolate,
+} from '../../../utils/format';
 import { buildIcs, downloadFile } from '../../../utils/ics';
 import { UiButton } from '../../ui/button/UiButton';
 import type { ChosenSlot } from '../date-time-step/BookingDateTimeStep';
@@ -64,6 +70,18 @@ export function BookingDoneStep({
 
   const [isCopied, setIsCopied] = useState(false);
 
+  /** When and how they'll be reminded, as the API scheduled it. */
+  function reminderText(): string {
+    if (channels.length === 0) return t('done.noReminders');
+    if (!booking.reminderSendAt) return t('done.remindersTooSoon');
+    return t('done.reminders', {
+      date: formatInstantDate(booking.reminderSendAt, locale, business.timezone),
+      time: isolate(formatTime(booking.reminderSendAt, locale, business.timezone)),
+      channels: formatList(channels, locale),
+      phone: isolate(formatPhone(booking.phone)),
+    });
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <div>
@@ -84,14 +102,7 @@ export function BookingDoneStep({
         <p className="mt-2 text-sm text-neutral-500">{t('done.referenceHint')}</p>
       </div>
 
-      <p className="text-neutral-700">
-        {channels.length > 0
-          ? t('done.reminders', {
-              channels: formatList(channels, locale),
-              phone: isolate(formatPhone(booking.phone)),
-            })
-          : t('done.noReminders')}
-      </p>
+      <p className="text-neutral-700">{reminderText()}</p>
       <p className="text-neutral-700">{t('confirm.payBody')}</p>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-4">

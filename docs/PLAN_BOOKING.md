@@ -15,7 +15,7 @@ The business owner's side is in [PLAN_DASHBOARD.md](./PLAN_DASHBOARD.md). The sh
 | B3     | Enter their details, confirm, and get a booking reference                 | 1.5   |
 | B4 ✅  | View, cancel or reschedule their booking from a link                      | 1     |
 | B5a ✅ | Get a WhatsApp/SMS confirmation, and a message when their booking changes | 1     |
-| B5b    | Get a reminder the day before                                             | 1     |
+| B5b ✅ | Get a reminder the day before                                             | 1     |
 | B5c    | Reply to the reminder (Confirm / Reschedule); the business sees delivery  | 1     |
 | B6     | Get an automated Urdu voice-call reminder (clients with the feature)      | 2     |
 | B7     | (Later, after Meta approval) Book entirely inside a WhatsApp chat         | 2     |
@@ -132,7 +132,7 @@ The steps follow the 5-step customer flow in the design: service → date & time
 - References are accepted however they're typed (`k7p 4qx`).
 - **Cut-off: 2 hours before** (`CUSTOMER_CHANGE_CUTOFF_MINUTES` in `@appt/shared`). After that, cancel and reschedule are `409 CHANGE_TOO_LATE`, and the page says to call the business. Moving keeps the customers' hour of notice, like a new booking. A business setting can come later.
 - Same booking service as the booking app and the dashboard, so the double-booking guard applies, and every change is in the history as done by the customer; the dashboard shows "Moved … by the customer" and "Cancelled by the customer" at once.
-- Cancelling cancels any scheduled reminders. Customers are told about changes (B5a). **Still to do:** move reminders with a rescheduled booking (B5b).
+- Cancelling cancels any scheduled reminders. Customers are told about changes (B5a), and reminders move with a rescheduled booking (B5b).
 
 **Booking app**
 
@@ -184,27 +184,35 @@ Start the provider approvals (Meta Business verification, WhatsApp templates, SM
 
 **Done when:** with the fake adapter, booking, cancelling and moving a booking (from the booking app, the manage link and the dashboard) each produce exactly one correct message in the outbox, in the customer's language; on the demo server the messages show in the API log. ✅
 
-## B5b: Reminders
+## B5b: Reminders ✅ done
 
-**API** (`modules/reminders/`, `jobs/`)
+**API** (`modules/reminders/`, `jobs/send-reminders.ts`)
 
-| Piece               | What it does                                                                                                                                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Send-time setting   | Columns on `businesses` for the reminder send time and message language, defaulting to 18:00 the day before. The dashboard screens to change them are D4.                                                                        |
-| Reminder scheduling | On confirm: one `reminders` row per chosen channel, with `send_at` from the send-time setting. Rescheduling moves them; cancelling removes them (already done).                                                                  |
-| Reminder timer      | Every minute, picks due reminders (`FOR UPDATE SKIP LOCKED`), checks the channel's feature flag for that business, sends, and records the result. Disabled channel → `skipped`. Failure → retry up to 3 times with growing gaps. |
-| Sending hours       | No messages at night (only 08:00–21:00 business time); anything due outside that waits.                                                                                                                                          |
-| Late bookings       | A booking made after its reminder time has passed (e.g. booked this evening for tomorrow) gets no reminder; the confirmation is enough.                                                                                          |
+| Piece          | What it does                                                                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Settings       | `businesses.reminder_send_time` (`day_before_18` by default, `day_before_10`, `24_hours_before`; the options are `REMINDER_SEND_TIMES` in `@appt/shared`) and `businesses.message_language` (`en` by default). The screens to change them are D4.      |
+| Send time      | `reminder-times.ts`: the business's choice in its own time zone, moved into sending hours (08:00–21:00): 24 hours before a 21:30 appointment becomes 08:00 that morning. Correct across daylight saving changes.                                       |
+| Scheduling     | In the same transaction as confirming, booking in the dashboard or moving: one `reminders` row per text channel the customer chose. A move replaces them, so a reminder already sent is set again for the new time. Cancelling cancels them (from C2). |
+| Late bookings  | A booking made after its reminder time (e.g. the evening before) gets none, and the customer is told.                                                                                                                                                  |
+| Reminder timer | `send-reminders`, every minute: one due reminder at a time (`FOR UPDATE SKIP LOCKED`), so each is sent once. Sent with the same adapters as messages, as the `booking_reminder` WhatsApp template, in the customer's language.                         |
+| Before sending | Not confirmed any more → `cancelled`; already started → `skipped`; channel switched off for the business → `skipped`, with the reason in `last_error`. Due at night (e.g. after the server was down) → waits for 08:00.                                |
+| Retries        | The same rule as messages (`retry-policy.ts`): after 1 minute, then 5; after 3 attempts `failed`. A retry keeps to sending hours, and one that would come after the appointment starts is `failed` instead.                                            |
+
+- **Voice calls get no reminder rows yet**: they come with B6. A customer who chose one is still told when the reminder is due, and the dashboard shows "No reminder" for that channel until then.
+- **Dashboard bookings use the business's message language** when the dashboard doesn't send one (it doesn't ask yet), closing the gap left by B5a.
+- **Meta template to submit:** `booking_reminder` in English and Urdu, with the text in `message-texts.ts` (params: business, service, date, time, reference).
 
 **Booking app**
 
-- The confirmation screen states when the reminder will arrive and on which channels.
+- The confirmation says when the reminder comes ("We'll remind you on Tue, 1 Dec at 6:00 pm by WhatsApp on 0300 1234567"), or that the booking is too soon for one. `POST .../confirm` returns `reminderSendAt`.
 
 **Dashboard**
 
-- The schedule's reminder status per channel fills in (scheduled, sent, failed, skipped) instead of being empty.
+- The schedule's reminder status fills in: Scheduled, Sent, Failed, Skipped, Cancelled; "No reminder" where there's none.
 
-**Done when:** a booking for tomorrow gets its reminder at the send time, exactly once even with two timers running; moving the booking moves the reminder; a channel switched off for the business is `skipped`; nothing is sent at night.
+**Tests:** 14 new API unit tests (send times for each setting, sending hours both ends, late bookings, daylight saving, the retry rule, the reminder text, the task) and 18 new integration tests (rows per channel and send time, the business's setting, voice and no-channel bookings, late bookings, dashboard bookings and the business language, moving and cancelling, the dashboard status, sending once in the customer's language, two senders at once, a switched-off channel, nights, started and no-longer-confirmed appointments, retries, giving up, and retries past the start), plus the booking app's confirmation text (1 new) and the shared send-time rules (3 new). Deliberately breaking the code in 12 ways (sending hours, late bookings, the default hour, moving, the feature check, night sending, started appointments, retries past the start, cancelled appointments, the row lock, the business language, voice rows) makes the tests fail. All 367 tests in the repo pass (API 252, shared 19, booking app 55, dashboard 41), and the migrations run up, down and up again. Also checked on a running server: the demo seed's reminders were set for 18:00 the day before, and a due one was sent by the task within a minute.
+
+**Done when:** a booking for tomorrow gets its reminder at the send time, exactly once even with two timers running; moving the booking moves the reminder; a channel switched off for the business is `skipped`; nothing is sent at night. ✅
 
 ## B5c: Delivery status and replies
 

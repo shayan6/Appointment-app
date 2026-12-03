@@ -117,7 +117,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 - **Owners have no minimum notice** (customers need an hour), so a walk-in can be booked for the next free slot; past times are still refused. A since-hidden service can still be rescheduled; new bookings use visible services only.
 - Manual bookings check reminder channels against the feature flags (`403 FEATURE_DISABLED`), get a booking reference, and are recorded as booked by the owner. Since B5a they also get a manage-link token, and the customer gets the confirmation message with the link.
 - Every change is written to `appointment_events` with the owner's user id; the history shows their name. Holds and expired holds never reach the dashboard (`404`).
-- Reminder status per chosen channel is `null` until B5b schedules reminders. Since B5a the customer gets a message when the owner cancels or moves a booking. **Still to do:** move or cancel their reminders (B5b).
+- Reminder status per chosen channel comes from the reminders B5b schedules (`null` where there's none). Since B5a the customer gets a message when the owner cancels or moves a booking, and since B5b their reminders move or are cancelled with it.
 - Customer search matches part of the name, or the digits of the number: `0300 123` also finds `+923001234567`. Fifty at a time, most recently active first.
 
 **Dashboard**
@@ -156,7 +156,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 **Done when:** changing the send time moves tomorrow's scheduled reminders; a channel turned off by the platform disappears from the settings and the API refuses it.
 
-**Depends on:** the booking track's B5b (reminders and the send-time setting), B5c (delivery status) and B6 (voice). D4 comes after B5b, so its settings change real reminders; the delivered/read statuses fill in with B5c.
+**Depends on:** the booking track's B5b (done: reminders, and the `reminder_send_time` and `message_language` columns these screens edit), B5c (delivery status) and B6 (voice). Changing the send time must also move the business's scheduled reminders (recompute with `reminderSendAt`); the delivered/read statuses fill in with B5c.
 
 ## D5 (later): Platform admin screen
 

@@ -31,6 +31,16 @@ export function formatTime(isoInstant: string, locale: string, timeZone: string)
   );
 }
 
+/** "Sat, 28 Nov" for an instant, on the calendar of the business's time zone. */
+export function formatInstantDate(isoInstant: string, locale: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone,
+  }).format(new Date(isoInstant));
+}
+
 /**
  * A calendar date ("2026-11-28") as "Sat, 28 Nov" (or "ہفتہ، 28 نومبر").
  * Formatted at noon UTC with timeZone UTC, so no time zone can shift it to another day.

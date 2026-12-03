@@ -190,10 +190,10 @@ describe('GET /appointments', () => {
       service: { id: business.serviceId, name: 'Consultation' },
       customer: { name: 'Ayesha Khan', phone: '+923001234567' },
       price: { amountMinor: 200000, currency: 'PKR' },
-      // Not scheduled yet: reminders are sent from phase B5b.
+      // The booking is two days ahead, so its reminders are set for tomorrow.
       reminders: [
-        { channel: 'whatsapp', status: null },
-        { channel: 'sms', status: null },
+        { channel: 'whatsapp', status: 'scheduled' },
+        { channel: 'sms', status: 'scheduled' },
       ],
     });
   });
@@ -401,7 +401,7 @@ describe('POST /appointments (manual booking)', () => {
       status: 'confirmed',
       customer: { name: 'Hamza Ali', phone: '+923217654321' },
       notes: 'Called in',
-      reminders: [{ channel: 'sms', status: null }],
+      reminders: [{ channel: 'sms', status: 'scheduled' }],
     });
     expect(body.refCode).toMatch(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
     expect(body.history).toEqual([

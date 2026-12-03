@@ -11,9 +11,12 @@ const manual = {
 };
 
 describe('message language on bookings', () => {
-  it('is English when the app does not say', () => {
+  it('is English when the booking app does not say', () => {
     expect(confirmRequest.parse(confirm).language).toBe('en');
-    expect(manualBookingRequest.parse(manual).language).toBe('en');
+  });
+
+  it('is left to the business’s message language when the dashboard does not say', () => {
+    expect(manualBookingRequest.parse(manual).language).toBeUndefined();
   });
 
   it('accepts Urdu', () => {

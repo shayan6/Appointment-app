@@ -41,8 +41,10 @@ describe('describeEvent', () => {
 });
 
 describe('reminderDisplay', () => {
-  it('shows not-yet-scheduled reminders plainly, and failures in red', () => {
-    expect(reminderDisplay(null)).toEqual({ label: 'Not scheduled', badge: 'default' });
+  it('shows channels without a reminder plainly, and failures in red', () => {
+    expect(reminderDisplay(null)).toEqual({ label: 'No reminder', badge: 'default' });
+    expect(reminderDisplay('scheduled')).toEqual({ label: 'Scheduled', badge: 'processing' });
+    expect(reminderDisplay('skipped')).toEqual({ label: 'Skipped', badge: 'default' });
     expect(reminderDisplay('failed')).toEqual({ label: 'Failed', badge: 'error' });
     expect(reminderDisplay('delivered').badge).toBe('success');
   });

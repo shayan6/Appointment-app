@@ -12,6 +12,12 @@ export type MessageFacts = {
   manageLink?: string;
 };
 
+/**
+ * Every text the API sends: the outbox's kinds plus the day-before reminder,
+ * which is sent from the reminders table (phase B5b). Each is a WhatsApp template.
+ */
+export type MessageTemplate = MessageKind | 'booking_reminder';
+
 export type RenderedMessage = {
   /** The text as sent by SMS. */
   body: string;
@@ -27,7 +33,7 @@ const LOCALES: Record<CustomerLanguage, string> = { en: 'en-PK', ur: 'ur-PK' };
  * business, service, date, time, reference (and the link for a confirmation).
  * Change a text here and the template at Meta together.
  */
-const TEXTS: Record<MessageKind, Record<CustomerLanguage, string>> = {
+const TEXTS: Record<MessageTemplate, Record<CustomerLanguage, string>> = {
   booking_confirmed: {
     en: '{1}: your booking for {2} on {3} at {4} is confirmed. Ref {5}. To change or cancel: {6}',
     ur: '{1}: {3} کو {4} بجے {2} کے لیے آپ کی بکنگ کنفرم ہو گئی ہے۔ ریفرنس {5}۔ تبدیل یا منسوخ کرنے کے لیے: {6}',
@@ -40,10 +46,14 @@ const TEXTS: Record<MessageKind, Record<CustomerLanguage, string>> = {
     en: '{1}: your booking for {2} (ref {5}) has moved to {3} at {4}.',
     ur: '{1}: {2} کے لیے آپ کی بکنگ (ریفرنس {5}) اب {3} کو {4} بجے ہے۔',
   },
+  booking_reminder: {
+    en: '{1}: a reminder of your booking for {2} on {3} at {4}. Ref {5}. See you then!',
+    ur: '{1}: یاد دہانی، {3} کو {4} بجے {2} کے لیے آپ کی بکنگ ہے۔ ریفرنس {5}۔ آپ کا انتظار رہے گا!',
+  },
 };
 
 export function renderMessage(
-  kind: MessageKind,
+  kind: MessageTemplate,
   language: CustomerLanguage,
   facts: MessageFacts,
 ): RenderedMessage {

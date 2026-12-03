@@ -23,14 +23,17 @@ export const CHANNEL_LABELS: Record<ReminderChannel, string> = {
 
 type BadgeStatus = 'default' | 'processing' | 'success' | 'error' | 'warning';
 
-/** A reminder's progress as an antd Badge. null: not scheduled yet. */
+/**
+ * A reminder's progress as an antd Badge. null: no reminder for that channel
+ * (booked too late for one, or a voice call, which comes later).
+ */
 export function reminderDisplay(state: ReminderState | null): {
   label: string;
   badge: BadgeStatus;
 } {
   switch (state) {
     case null:
-      return { label: 'Not scheduled', badge: 'default' };
+      return { label: 'No reminder', badge: 'default' };
     case 'scheduled':
       return { label: 'Scheduled', badge: 'processing' };
     case 'sent':

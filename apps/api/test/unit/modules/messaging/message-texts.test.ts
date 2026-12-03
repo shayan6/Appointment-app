@@ -47,7 +47,12 @@ describe('renderMessage', () => {
   });
 
   it('leaves no placeholder unfilled', () => {
-    for (const kind of ['booking_confirmed', 'booking_cancelled', 'booking_moved'] as const) {
+    for (const kind of [
+      'booking_confirmed',
+      'booking_cancelled',
+      'booking_moved',
+      'booking_reminder',
+    ] as const) {
       for (const language of ['en', 'ur'] as const) {
         expect(renderMessage(kind, language, facts).body).not.toMatch(/\{\d\}/);
       }
@@ -80,5 +85,17 @@ describe('renderMessage', () => {
     for (const kind of ['booking_cancelled', 'booking_moved'] as const) {
       expect(renderMessage(kind, 'en', facts).body).not.toContain('?t=');
     }
+  });
+
+  it('writes the day-before reminder without the link, in both languages', () => {
+    const en = renderMessage('booking_reminder', 'en', { ...facts, manageLink: undefined });
+    expect(en.body).toBe(
+      `Glow Salon: a reminder of your booking for Haircut on ${en.params[2]} at ${en.params[3]}. ` +
+        'Ref K7P-4QX. See you then!',
+    );
+    expect(en.params).toHaveLength(5);
+    const ur = renderMessage('booking_reminder', 'ur', facts);
+    expect(ur.body).toContain('یاد دہانی');
+    expect(ur.body).not.toContain('?t=');
   });
 });

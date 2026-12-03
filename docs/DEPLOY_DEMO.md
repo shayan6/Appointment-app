@@ -87,4 +87,4 @@ sslip.io certificates come from Let's Encrypt, like any other. If one is ever re
 Tell the team, so they don't promise it:
 
 - **Messages are written, not sent.** Confirmations and change notices are created, but go to the API log instead of WhatsApp or SMS until Meta has approved the WhatsApp account (phase B5c). See them with `demo logs -f api | grep message`.
-- **No reminders the day before yet** (phase B5b).
+- **Reminders the day before are logged too**, at 18:00 the day before (Pakistan time). The nightly reset's demo bookings get them, so the log shows one each evening.

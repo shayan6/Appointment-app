@@ -19,6 +19,10 @@ import {
   type MessagingService,
 } from './modules/messaging/messaging.service.js';
 import { myBookingRoutes } from './modules/my-booking/my-booking.routes.js';
+import {
+  createReminderService,
+  type ReminderService,
+} from './modules/reminders/reminders.service.js';
 import { publicRoutes } from './modules/public/public.routes.js';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.js';
 import { serviceRoutes } from './modules/services/services.routes.js';
@@ -30,6 +34,7 @@ declare module 'fastify' {
     db: Knex;
     features: FeatureService;
     messaging: MessagingService;
+    reminders: ReminderService;
     /** Session cookies only over HTTPS (production). */
     secureCookies: boolean;
   }
@@ -51,7 +56,7 @@ export type AppOptions = {
   prettyLogs?: boolean;
   /** Mark the session cookie Secure (HTTPS only). On in production. */
   secureCookies?: boolean;
-  /** How messages go out, per channel. A channel not given here is fake: logged, not sent. */
+  /** How messages and reminders go out, per channel. A channel not given is fake: logged, not sent. */
   messageAdapters?: Partial<MessageAdapters>;
   /** Where the booking app runs, for manage links in messages. */
   bookingAppUrl?: string;
@@ -73,18 +78,23 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   app.decorate('db', opts.db);
   const features = createFeatureService(opts.db, { log: app.log });
   app.decorate('features', features);
+  const adapters: MessageAdapters = {
+    whatsapp: opts.messageAdapters?.whatsapp ?? createFakeAdapter('whatsapp', app.log),
+    sms: opts.messageAdapters?.sms ?? createFakeAdapter('sms', app.log),
+  };
   app.decorate(
     'messaging',
     createMessagingService({
       db: opts.db,
       features,
-      adapters: {
-        whatsapp: opts.messageAdapters?.whatsapp ?? createFakeAdapter('whatsapp', app.log),
-        sms: opts.messageAdapters?.sms ?? createFakeAdapter('sms', app.log),
-      },
+      adapters,
       bookingAppUrl: opts.bookingAppUrl ?? 'http://localhost:3000',
       log: app.log,
     }),
+  );
+  app.decorate(
+    'reminders',
+    createReminderService({ db: opts.db, features, adapters, log: app.log }),
   );
   app.decorate('secureCookies', opts.secureCookies ?? false);
   app.decorateRequest('business', null);

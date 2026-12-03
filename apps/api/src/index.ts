@@ -5,6 +5,7 @@ import { deleteExpiredSessionsTask } from './jobs/delete-expired-sessions.js';
 import { expireHoldsTask } from './jobs/expire-holds.js';
 import { startScheduler } from './jobs/scheduler.js';
 import { sendMessagesTask } from './jobs/send-messages.js';
+import { sendRemindersTask } from './jobs/send-reminders.js';
 import { warnAboutMissingFeatures } from './modules/features/features.service.js';
 import { createWhatsAppAdapter } from './modules/messaging/whatsapp.adapter.js';
 
@@ -51,6 +52,7 @@ const stopScheduler = startScheduler(app, [
   expireHoldsTask,
   deleteExpiredSessionsTask,
   sendMessagesTask,
+  sendRemindersTask,
 ]);
 
 /**
