@@ -438,8 +438,12 @@ describe('POST /appointments (manual booking)', () => {
     expect(badPhone.statusCode).toBe(400);
   });
 
-  it('refuses a reminder channel the business has switched off', async () => {
+  it('refuses a reminder channel the platform has switched off for the business', async () => {
     const { business, request } = await loggedInOwner();
+    // The owner offers voice, so it's the platform's flag that refuses it.
+    await db('businesses')
+      .where({ id: business.businessId })
+      .update({ reminderChannels: ['whatsapp', 'sms', 'voice'] });
     await features.setFeature({
       businessId: business.businessId,
       featureKey: 'reminders.voice',

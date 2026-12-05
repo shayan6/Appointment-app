@@ -15,3 +15,4 @@ export * from './auth';
 export * from './setup';
 export * from './appointments';
 export * from './manage';
+export * from './reminder-settings';

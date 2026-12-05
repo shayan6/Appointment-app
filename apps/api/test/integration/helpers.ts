@@ -155,7 +155,7 @@ export function createTestMessaging(db: Knex, features: FeatureService) {
   return { messaging, ...recording };
 }
 
-type Method = 'GET' | 'POST' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT';
 
 /**
  * For message tests: a test business with its owner logged in, on an app whose

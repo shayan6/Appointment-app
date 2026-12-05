@@ -24,6 +24,7 @@ import {
   type ReminderService,
 } from './modules/reminders/reminders.service.js';
 import { publicRoutes } from './modules/public/public.routes.js';
+import { reminderRoutes } from './modules/reminders/reminders.routes.js';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.js';
 import { serviceRoutes } from './modules/services/services.routes.js';
 
@@ -151,6 +152,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     await dashboard.register(scheduleRoutes);
     await dashboard.register(appointmentRoutes);
     await dashboard.register(customerRoutes);
+    await dashboard.register(reminderRoutes);
   });
   return app;
 }

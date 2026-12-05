@@ -4,6 +4,7 @@ import {
   isValidLocalDate,
   isoWeekday,
   localDateOf,
+  localDayRange,
   localTimeToUtc,
   parseTimeOfDay,
   timeZoneOffsetMinutes,
@@ -82,5 +83,19 @@ describe('date helpers', () => {
     expect(isValidLocalDate('2026-02-28')).toBe(true);
     expect(isValidLocalDate('2026-02-30')).toBe(false);
     expect(isValidLocalDate('26-2-1')).toBe(false);
+  });
+});
+
+describe('localDayRange', () => {
+  it('runs from local midnight to the next', () => {
+    expect(localDayRange('2026-12-03', 'Asia/Karachi')).toEqual({
+      startsAt: new Date('2026-12-02T19:00:00Z'),
+      endsAt: new Date('2026-12-03T19:00:00Z'),
+    });
+  });
+
+  it('is 25 hours long on the day clocks go back', () => {
+    const { startsAt, endsAt } = localDayRange('2026-10-25', 'Europe/Berlin');
+    expect((endsAt.getTime() - startsAt.getTime()) / 3_600_000).toBe(25);
   });
 });

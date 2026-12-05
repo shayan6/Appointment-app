@@ -180,6 +180,10 @@ const isPaymentsEnabled = useFeature(FeatureKeys.payments);
 - `apps/api/test/integration/features.test.ts` (real Postgres): everything on by default, switching off / on / back to default with audit rows, changes applying on the next check, no audit row for a no-op, business isolation, failing closed, the `403 FEATURE_DISABLED` route guard, the booking page's feature list, and the startup check.
 - `packages/shared/test/react/FeatureGate.test.tsx`: the React helpers, including "off without a provider".
 
+## The owner's reminder switches
+
+Within the reminder channels the platform allows a client, the business owner chooses which to offer on the dashboard's Reminders page (`businesses.reminder_channels`, phase D4; voice starts off). A channel is offered only when the platform's flag **and** the owner's switch are on. The flags stay the platform's decision: an owner can never switch on a channel the platform has off. `apps/api/src/modules/reminders/reminder-channels.ts` combines the two, and everything customer-facing asks it.
+
 ## Features
 
 | Key                  | What it covers                                     | Default |

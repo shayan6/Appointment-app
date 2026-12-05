@@ -196,6 +196,10 @@ describe('route guard and booking page', () => {
 
   it('tells the booking app which customer-facing features are on', async () => {
     const business = await createTestBusiness(db);
+    // The owner offers every reminder channel, so only the platform's flags decide here.
+    await db('businesses')
+      .where({ id: business.businessId })
+      .update({ reminderChannels: ['whatsapp', 'sms', 'voice'] });
     const app = await buildApp({ db, corsOrigins: [], logLevel: 'silent' });
 
     const before = bookingPageResponse.parse(

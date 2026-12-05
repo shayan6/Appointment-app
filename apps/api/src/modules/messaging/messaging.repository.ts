@@ -11,7 +11,10 @@ export type BookingForMessage = {
   refCode: string;
   phone: string;
   language: CustomerLanguage;
+  /** The channels the customer chose. */
   reminderChannels: ReminderChannel[];
+  /** The channels the owner offers (within the platform's flags). */
+  businessReminderChannels: ReminderChannel[];
 };
 
 export async function findBookingForMessage(
@@ -34,6 +37,7 @@ export async function findBookingForMessage(
       'c.phone',
       'a.language',
       'a.reminderChannels',
+      'b.reminderChannels as businessReminderChannels',
     )
     .first() as unknown as Promise<BookingForMessage | undefined>;
 }

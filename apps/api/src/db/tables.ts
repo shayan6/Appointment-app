@@ -18,6 +18,8 @@ export type BusinessRow = {
   reminderSendTime: ReminderSendTime;
   /** Messages to customers whose own language isn't known (dashboard bookings) use this. */
   messageLanguage: CustomerLanguage;
+  /** The reminder channels the owner offers, within what the platform allows. */
+  reminderChannels: ReminderChannel[];
   createdAt: Date;
   updatedAt: Date;
 };

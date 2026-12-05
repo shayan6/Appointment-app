@@ -1,6 +1,5 @@
 import {
   ErrorCodes,
-  REMINDER_CHANNEL_FEATURES,
   type AppointmentDetail,
   type AppointmentsResponse,
   type CustomerLanguage,
@@ -11,7 +10,7 @@ import {
 import type { Knex } from '../../db/knex.js';
 import type { BusinessRow, ReminderChannel } from '../../db/tables.js';
 import { AppError } from '../../utils/errors.js';
-import { addDays, localDateOf, localTimeToUtc, type LocalDate } from '../../utils/time.js';
+import { localDateOf, localDayRange, type LocalDate } from '../../utils/time.js';
 import {
   changeAppointmentStatus,
   createManualBooking,
@@ -20,6 +19,7 @@ import {
 } from '../bookings/bookings.service.js';
 import type { FeatureService } from '../features/features.service.js';
 import type { MessagingService } from '../messaging/messaging.service.js';
+import { assertChannelsOffered } from '../reminders/reminder-channels.js';
 import { OWNER_MIN_NOTICE_MINUTES, getSlots } from '../slots/slots.service.js';
 import {
   findAppointmentHistory,
@@ -36,7 +36,11 @@ export async function listAppointments(
   date?: LocalDate,
 ): Promise<AppointmentsResponse> {
   const day = date ?? localDateOf(new Date(), business.timezone);
-  const rows = await findAppointmentsInRange(db, business.id, localDayRange(day, business));
+  const rows = await findAppointmentsInRange(
+    db,
+    business.id,
+    localDayRange(day, business.timezone),
+  );
   return {
     date: day,
     timezone: business.timezone,
@@ -115,8 +119,8 @@ export async function reschedule(
 }
 
 /**
- * A booking by phone or for a walk-in. Reminder channels must be switched on
- * for the business, as in the booking app. The customer gets the same
+ * A booking by phone or for a walk-in. Reminder channels must be offered by
+ * the business, as in the booking app. The customer gets the same
  * confirmation message, with their manage link.
  */
 export async function bookManually(
@@ -136,9 +140,7 @@ export async function bookManually(
     changedBy: ChangedBy;
   },
 ): Promise<AppointmentDetail> {
-  for (const channel of input.reminderChannels) {
-    await features.assertFeatureEnabled(business.id, REMINDER_CHANNEL_FEATURES[channel]);
-  }
+  await assertChannelsOffered(features, business, input.reminderChannels);
   const { appointmentId, manageToken } = await createManualBooking(db, {
     businessId: business.id,
     serviceId: input.serviceId,
@@ -221,11 +223,4 @@ export async function withReminders(
 async function assertBooked(db: Knex, business: BusinessRow, appointmentId: string) {
   const row = await findBookedAppointment(db, business.id, appointmentId);
   if (!row) throw new AppError(404, ErrorCodes.NOT_FOUND, 'Appointment not found');
-}
-
-function localDayRange(date: LocalDate, business: BusinessRow) {
-  return {
-    startsAt: localTimeToUtc(date, 0, business.timezone),
-    endsAt: localTimeToUtc(addDays(date, 1), 0, business.timezone),
-  };
 }

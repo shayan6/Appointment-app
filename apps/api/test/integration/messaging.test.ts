@@ -88,6 +88,10 @@ describe('confirmations', () => {
 
   it('sends nothing to a customer who chose no text messages', async () => {
     const { business, customerBooks } = await setup();
+    // Voice calls are off until the owner offers them.
+    await db('businesses')
+      .where({ id: business.businessId })
+      .update({ reminderChannels: ['whatsapp', 'sms', 'voice'] });
     await customerBooks('10:00', { reminderChannels: [] });
     await customerBooks('11:00', { reminderChannels: ['voice'] });
 

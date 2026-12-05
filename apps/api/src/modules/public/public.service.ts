@@ -1,6 +1,5 @@
 import {
   CUSTOMER_FACING_FEATURES,
-  REMINDER_CHANNEL_FEATURES,
   type BookingPageResponse,
   type ConfirmResponse,
   type CustomerLanguage,
@@ -12,6 +11,7 @@ import type { Knex } from '../../db/knex.js';
 import type { BusinessRow } from '../../db/tables.js';
 import type { FeatureService } from '../features/features.service.js';
 import type { MessagingService } from '../messaging/messaging.service.js';
+import { assertChannelsOffered, getEffectiveFeatures } from '../reminders/reminder-channels.js';
 import { localDateOf } from '../../utils/time.js';
 import { HOLD_MINUTES, confirmHold, createHold } from '../bookings/bookings.service.js';
 import { findActiveServices } from '../services/services.repository.js';
@@ -24,7 +24,7 @@ export async function getBookingPage(
   business: BusinessRow,
 ): Promise<BookingPageResponse> {
   const services = await findActiveServices(db, business.id);
-  const enabled = await features.getEnabledFeatures(business.id);
+  const enabled = await getEffectiveFeatures(features, business);
 
   return {
     business: {
@@ -97,8 +97,9 @@ export async function holdTime(
 }
 
 /**
- * Confirms a hold. Each reminder channel must be switched on for the business;
- * otherwise 403 FEATURE_DISABLED, whatever the booking app showed.
+ * Confirms a hold. Each reminder channel must be offered by the business (the
+ * platform's flag and the owner's switch); otherwise 403 FEATURE_DISABLED,
+ * whatever the booking app showed.
  * Then queues the confirmation message with the manage link.
  */
 export async function confirmBooking(
@@ -115,9 +116,7 @@ export async function confirmBooking(
     notes?: string | null;
   },
 ): Promise<ConfirmResponse> {
-  for (const channel of input.reminderChannels) {
-    await features.assertFeatureEnabled(business.id, REMINDER_CHANNEL_FEATURES[channel]);
-  }
+  await assertChannelsOffered(features, business, input.reminderChannels);
 
   const booking = await confirmHold(db, {
     businessId: business.id,

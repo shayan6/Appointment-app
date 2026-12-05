@@ -72,6 +72,9 @@ describe('scheduling', () => {
 
   it('tells the customer the reminder time even for a voice call, but schedules no call yet', async () => {
     const { business, customerBooks } = await setupMessagingTest(db);
+    await db('businesses')
+      .where({ id: business.businessId })
+      .update({ reminderChannels: ['whatsapp', 'sms', 'voice'] });
     const booking = await customerBooks('10:00', { reminderChannels: ['voice'] });
     expect(await remindersOf(business)).toHaveLength(0);
     expect(booking.reminderSendAt).toBe(dayBefore(business, '18:00').toISOString());

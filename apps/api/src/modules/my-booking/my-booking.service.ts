@@ -18,6 +18,7 @@ import { cancelAppointment, rescheduleAppointment } from '../bookings/bookings.s
 import { findBusinessById } from '../businesses/businesses.repository.js';
 import type { FeatureService } from '../features/features.service.js';
 import type { MessagingService } from '../messaging/messaging.service.js';
+import { getEffectiveFeatures } from '../reminders/reminder-channels.js';
 import { getSlots } from '../slots/slots.service.js';
 import { findBookingByRefCode, type MyBookingRow } from './my-booking.repository.js';
 
@@ -53,7 +54,7 @@ export async function getMyBooking(
   now = new Date(),
 ): Promise<MyBookingResponse> {
   const { row, status, business } = await findByLink(db, link);
-  return toResponse(row, status, business, await features.getEnabledFeatures(business.id), now);
+  return toResponse(row, status, business, await getEffectiveFeatures(features, business), now);
 }
 
 /**

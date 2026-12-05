@@ -26,7 +26,7 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 | D1    | Log in and see an empty dashboard for their business (Ant Design set up) | 1     |
 | D2    | Set up services, opening hours and days off; share the booking link      | 1.5   |
 | D3 ✅ | See and manage the day's appointments, add bookings by hand              | 1.5   |
-| D4    | Choose and preview reminders, see tomorrow's reminder status             | 1     |
+| D4 ✅ | Choose and preview reminders, see tomorrow's reminder status             | 1     |
 | D5    | (Later) Platform admin screen for clients and their features             | 1     |
 
 ---
@@ -135,28 +135,34 @@ The dashboard is built with [Ant Design](https://ant.design) (`antd` 6, the curr
 
 **Done when:** an owner can run a full day from the dashboard; rescheduling to a taken slot is impossible; the customer's booking page shows changes made in the dashboard. ✅
 
-## D4: Reminder settings and status
+## D4: Reminder settings and status ✅ done
 
-**API**
+**API** (`modules/reminders/`: `reminders.routes.ts`, `reminder-settings.service.ts`, `reminders-day.service.ts`, `reminder-channels.ts`)
 
-| Endpoint                                           | Purpose                                                                                |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `GET /reminder-settings`, `PUT /reminder-settings` | Which channels are on, send time, message language                                     |
-| `GET /reminder-settings/preview?channel=`          | The message or call script as the customer will get it                                 |
-| `GET /reminders?date=`                             | Reminders for a day with status: scheduled, sent, delivered, answered, failed, skipped |
-| `POST /reminders/:id/retry`                        | Retry one failed reminder                                                              |
+| Endpoint                                  | Purpose                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET /reminder-settings`                  | Each channel the platform allows, with whether the owner offers it; the send time; the message language        |
+| `PUT /reminder-settings`                  | Saves them. A new send time moves the reminders still waiting for their first try                              |
+| `GET /reminder-settings/preview?channel=` | The reminder as a customer gets it, for an example booking (first service, tomorrow 10:00), in either language |
+| `GET /reminders?date=`                    | The reminders for one day's appointments (tomorrow unless a date is given), with status and appointment        |
+| `POST /reminders/:id/retry`               | Sets a failed reminder to go out with the next run of the reminder task                                        |
 
-- Only channels enabled for the business by feature flags can be switched on: `reminders.whatsapp`, `reminders.sms`, `reminders.voice`. The API rejects anything else with `403 FEATURE_DISABLED`.
-- Send-time options: 24 hours before, 10:00 the day before, 18:00 the day before, in the business's time zone.
+- **Two switches decide a channel:** the platform's feature flag (per client) and, within it, the owner's switch (`businesses.reminder_channels`). A channel is offered only when both are on. `reminder-channels.ts` is the one place that combines them, and the booking page, `/auth/me`, confirm, dashboard bookings, confirmation messages and the reminder sender all ask it, so a channel the owner switches off disappears for customers at once, and its waiting reminders are skipped when they come due.
+- **Voice is off to start with** for every business (calls come in B6), so the booking page no longer offers a call that wouldn't happen. The owner can switch it on.
+- A channel the platform has switched off isn't listed, and can't be switched on or previewed (`403 FEATURE_DISABLED`). The owner can preview a channel before switching it on.
+- **A new send time moves waiting reminders.** One whose new time has already passed goes out at the next sending moment (within 08:00–21:00) instead of being dropped, or is `skipped` if that would be after the appointment starts. Sent reminders and ones mid-retry are left alone.
+- **Retry** is for `failed` reminders only (`409` otherwise), for a confirmed appointment that hasn't started, on a channel still offered (`403`), and only the business's own (`404` for another's).
 
-**Dashboard**
+**Dashboard** (`pages/reminders/`, `components/reminders/`)
 
-- **Reminder settings:** a `Switch` per channel that's on for the business (channels switched off by the platform are hidden), send time as a `Radio.Group`, and the message / call-script preview in a `Card`.
-- **Tomorrow's reminders:** a `Table` with status per channel as `Badge`s, and a retry `Button` for failed ones.
+- **Reminders** in the side menu.
+- **Reminder settings:** a `Switch` per channel the platform allows (voice with a note that calls come later), the send time as a `Radio.Group`, the message language. Saving refreshes the login's features, so the booking drawer offers the new channels straight away.
+- **Preview:** the reminder for any allowed channel and language, Urdu right to left.
+- **Tomorrow's reminders:** a `Table` with time, customer, service, channel, status `Badge` (the reason on hover for failed and skipped ones), when it was sent or is due, and a **Retry** button for failed ones.
 
-**Done when:** changing the send time moves tomorrow's scheduled reminders; a channel turned off by the platform disappears from the settings and the API refuses it.
+**Tests:** API: 4 unit tests for the channel rule, 2 for `localDayRange`, and 18 integration tests (login required on every route, default settings, saving, platform-off channels hidden and refused, bad input, owner-off channels gone from the booking page, `/auth/me`, confirm and dashboard bookings, and skipped for messages and reminders, moving waiting reminders, keeping sent and retrying ones, the next-sending-moment rule, previews in both languages and for channels not yet on, the day's list, tomorrow by default, other businesses, and retry's rules). Dashboard: 14 component and utility tests (settings form, preview, table, labels). Five older tests now switch voice on first, since it starts off. Deliberately breaking the code in 15 ways (the owner's switch, platform checks, moving reminders, the passed-time rule, retrying ones, retry rules, business isolation, previews, `/auth/me`, the voice default, the dashboard's retry button and Urdu direction) makes the tests fail. All 405 tests in the repo pass (API 276, shared 19, booking app 55, dashboard 55), ESLint passes on every package, and the migrations run up, down and up again.
 
-**Depends on:** the booking track's B5b (done: reminders, and the `reminder_send_time` and `message_language` columns these screens edit), B5c (delivery status) and B6 (voice). Changing the send time must also move the business's scheduled reminders (recompute with `reminderSendAt`); the delivered/read statuses fill in with B5c.
+**Done when:** changing the send time moves tomorrow's scheduled reminders; a channel turned off by the platform disappears from the settings and the API refuses it. ✅
 
 ## D5 (later): Platform admin screen
 

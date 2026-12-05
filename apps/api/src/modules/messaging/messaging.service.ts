@@ -4,6 +4,7 @@ import type { Knex } from '../../db/knex.js';
 import type { MessageChannel, MessageRow, ReminderChannel } from '../../db/tables.js';
 import { addMinutes } from '../../utils/time.js';
 import type { FeatureService } from '../features/features.service.js';
+import { effectiveFeatures } from '../reminders/reminder-channels.js';
 import { renderMessage } from './message-texts.js';
 import type { MessageAdapters } from './messaging.adapters.js';
 import { retryDelayMinutes } from './retry-policy.js';
@@ -62,7 +63,9 @@ export function createMessagingService(options: MessagingOptions) {
       const booking = await findBookingForMessage(db, businessId, appointmentId);
       if (!booking) throw new Error('Booking not found for message');
 
-      const enabled = await options.features.getEnabledFeatures(businessId);
+      const enabled = effectiveFeatures(await options.features.getEnabledFeatures(businessId), {
+        reminderChannels: booking.businessReminderChannels,
+      });
       const channel = chooseMessageChannel(booking.reminderChannels, enabled);
       if (!channel) return;
 
@@ -150,7 +153,8 @@ export function createMessagingService(options: MessagingOptions) {
 
 /**
  * The one channel a booking's messages go out on: WhatsApp if the customer chose
- * it, otherwise SMS, and only while the business has that channel switched on.
+ * it, otherwise SMS, and only while the business offers that channel (pass the
+ * effective features: the platform's flags with the owner's switches).
  * One message, not one per channel, so nobody gets the same text twice.
  * Customers who chose no text channel (none, or only a voice call) get none.
  */

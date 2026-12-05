@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from '../../utils/passwords.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
 import { findBusinessById } from '../businesses/businesses.repository.js';
 import type { FeatureService } from '../features/features.service.js';
+import { getEffectiveFeatures } from '../reminders/reminder-channels.js';
 import {
   deleteSession,
   extendSession,
@@ -82,7 +83,8 @@ export async function getMe(
   const user = await db('users').where({ id: auth.userId }).first();
   if (!user) throw new AppError(401, ErrorCodes.UNAUTHORIZED, 'Please log in');
   const business = auth.businessId ? await findBusinessById(db, auth.businessId) : undefined;
-  const enabled = business ? await features.getEnabledFeatures(business.id) : new Set();
+  // Reminder channels the owner switched off count as off, as on the booking page.
+  const enabled = business ? await getEffectiveFeatures(features, business) : new Set();
 
   return {
     user: { id: user.id, name: user.name, email: user.email, role: user.role },

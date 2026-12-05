@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Avatar, Button, Dropdown, Flex, Layout, Menu, Typography, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
+  BellOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
@@ -23,6 +24,7 @@ const MENU_ITEMS: MenuProps['items'] = [
   { key: '/services', icon: <AppstoreOutlined />, label: 'Services' },
   { key: '/opening-hours', icon: <ClockCircleOutlined />, label: 'Opening hours' },
   { key: '/days-off', icon: <CloseCircleOutlined />, label: 'Days off' },
+  { key: '/reminders', icon: <BellOutlined />, label: 'Reminders' },
   { key: '/business', icon: <ShopOutlined />, label: 'Business' },
 ];
 

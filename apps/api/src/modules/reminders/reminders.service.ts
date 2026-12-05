@@ -12,6 +12,7 @@ import {
   type BookingForMessage,
 } from '../messaging/messaging.repository.js';
 import { retryDelayMinutes } from '../messaging/retry-policy.js';
+import { effectiveFeatures } from './reminder-channels.js';
 import { reminderSendAt, withinSendingHours } from './reminder-times.js';
 import {
   claimDueReminder,
@@ -102,15 +103,14 @@ export function createReminderService(options: ReminderServiceOptions) {
       await updateReminder(trx, reminder.id, skipped('Voice-call reminders are not available yet'));
       return;
     }
-    const stop = await reasonNotToSend(reminder, channel, now);
-    if (stop) {
-      await updateReminder(trx, reminder.id, stop);
-      return;
-    }
-
     const booking = await findBookingForMessage(trx, reminder.businessId, reminder.appointmentId);
     if (!booking) {
       await updateReminder(trx, reminder.id, { status: 'failed', lastError: 'Booking not found' });
+      return;
+    }
+    const stop = await reasonNotToSend(reminder, channel, booking, now);
+    if (stop) {
+      await updateReminder(trx, reminder.id, stop);
       return;
     }
     // Due at night (e.g. after the server was down): wait for the morning instead.
@@ -123,10 +123,18 @@ export function createReminderService(options: ReminderServiceOptions) {
   }
 
   /** Why this reminder shouldn't go out at all, as the change to record; null to send it. */
-  async function reasonNotToSend(reminder: DueReminder, channel: MessageChannel, now: Date) {
+  async function reasonNotToSend(
+    reminder: DueReminder,
+    channel: MessageChannel,
+    booking: BookingForMessage,
+    now: Date,
+  ) {
     if (reminder.appointmentStatus !== 'confirmed') return { status: 'cancelled' as const };
     if (now >= reminder.startsAt) return skipped('The appointment had already started');
-    const enabled = await options.features.getEnabledFeatures(reminder.businessId);
+    const enabled = effectiveFeatures(
+      await options.features.getEnabledFeatures(reminder.businessId),
+      { reminderChannels: booking.businessReminderChannels },
+    );
     if (!enabled.has(REMINDER_CHANNEL_FEATURES[channel])) {
       return skipped('The business has switched this channel off');
     }

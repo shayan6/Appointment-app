@@ -118,6 +118,14 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return formatLocalDate(result.getUTCFullYear(), result.getUTCMonth() + 1, result.getUTCDate());
 }
 
+/** A whole local day as instants: from its midnight to the next (23 or 25 hours on DST days). */
+export function localDayRange(date: LocalDate, timeZone: string): { startsAt: Date; endsAt: Date } {
+  return {
+    startsAt: localTimeToUtc(date, 0, timeZone),
+    endsAt: localTimeToUtc(addDays(date, 1), 0, timeZone),
+  };
+}
+
 export function addMinutes(instant: Date, minutes: number): Date {
   return new Date(instant.getTime() + minutes * MINUTE_MS);
 }

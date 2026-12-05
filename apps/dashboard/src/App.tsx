@@ -14,6 +14,7 @@ import { HomePage } from './pages/home/HomePage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/not-found/NotFoundPage';
 import { OpeningHoursPage } from './pages/opening-hours/OpeningHoursPage';
+import { RemindersPage } from './pages/reminders/RemindersPage';
 import { ServicesPage } from './pages/services/ServicesPage';
 import { theme } from './theme';
 
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
           { path: 'services', element: <ServicesPage /> },
           { path: 'opening-hours', element: <OpeningHoursPage /> },
           { path: 'days-off', element: <DaysOffPage /> },
+          { path: 'reminders', element: <RemindersPage /> },
           { path: 'business', element: <BusinessPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

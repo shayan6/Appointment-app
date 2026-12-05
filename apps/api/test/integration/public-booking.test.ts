@@ -105,8 +105,12 @@ describe('confirming', () => {
     expect(row?.reminderChannels).toEqual(['whatsapp', 'sms']);
   });
 
-  it('refuses a reminder channel that is switched off for the business', async () => {
+  it('refuses a reminder channel that the platform switched off for the business', async () => {
     const business = await createTestBusiness(db);
+    // The owner offers voice, so it's the platform's flag that refuses it.
+    await db('businesses')
+      .where({ id: business.businessId })
+      .update({ reminderChannels: ['whatsapp', 'sms', 'voice'] });
     await features.setFeature({
       businessId: business.businessId,
       featureKey: 'reminders.voice',
