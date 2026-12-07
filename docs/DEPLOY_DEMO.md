@@ -62,6 +62,7 @@ Shorten the commands with an alias: `alias demo='docker compose -f deploy/docker
 | ------------------------------------------ | ------------------------------------------------------------ |
 | Deploy the latest code                     | `git pull && demo up -d --build`                             |
 | Reset the demo data now                    | `demo restart demo-reset`                                    |
+| Check every API route after a deploy       | `demo exec api npm run smoke -- http://localhost:4000`       |
 | See what's happening                       | `demo logs -f api` (or `web`, `demo-reset`)                  |
 | Switch a feature off for the demo business | `demo exec api npm run features -- off demo reminders.voice` |
 | Stop everything                            | `demo down` (the data stays; `demo down -v` wipes it)        |

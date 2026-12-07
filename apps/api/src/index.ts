@@ -1,5 +1,6 @@
 import { env } from './env.js';
-import { createDb } from './db/knex.js';
+import { createDb, createMigrationDb } from './db/knex.js';
+import { warnAboutPendingMigrations } from './db/pending-migrations.js';
 import { buildApp } from './app.js';
 import { deleteExpiredSessionsTask } from './jobs/delete-expired-sessions.js';
 import { expireHoldsTask } from './jobs/expire-holds.js';
@@ -48,6 +49,10 @@ app.log.info({ addresses: app.addresses() }, `API ready: http://localhost:${env.
 warnAboutMissingFeatures(db, app.log).catch((err) =>
   app.log.error({ err }, 'could not check feature flags at startup'),
 );
+const migrationDb = createMigrationDb(env.DATABASE_URL);
+warnAboutPendingMigrations(migrationDb, app.log)
+  .catch((err) => app.log.error({ err }, 'could not check migrations at startup'))
+  .finally(() => void migrationDb.destroy());
 const stopScheduler = startScheduler(app, [
   expireHoldsTask,
   deleteExpiredSessionsTask,

@@ -33,6 +33,18 @@ npm run dev                 # api + booking + dashboard together
 - Booking app: http://localhost:3000/b/demo (Urdu: http://localhost:3000/b/demo?lang=ur)
 - Dashboard: http://localhost:5173
 
+## After pulling new code
+
+```bash
+npm install                 # if package.json changed
+npm run db:up               # Docker Desktop must be running; Postgres stops when it does
+npm run db:migrate          # apply new migrations: the API logs an error at startup if any are missing
+npm run dev
+npm run smoke               # in a second terminal: walks every API route on the running API
+```
+
+A `500` on every request with `ECONNREFUSED` in the API's log means Postgres isn't running (`npm run db:up`). A `500` on some routes after a pull usually means a migration is missing (`npm run db:migrate`).
+
 ## Commands
 
 | Command                                                 | What it does                                                                                    |
@@ -47,6 +59,7 @@ npm run dev                 # api + booking + dashboard together
 | `npm run admin -- create-business …`                    | Onboard a client: business + owner login with a temporary password (see docs/PLAN_DASHBOARD.md) |
 | `npm run features -- list demo`                         | Show a business's features; switch with `off`, `on`, `reset` (see docs/FEATURE_FLAGS.md)        |
 | `npm run db:status`                                     | Show applied and pending migrations                                                             |
+| `npm run smoke -- <api url>`                            | Walk every API route on a running API (localhost:4000 unless given), on the demo business       |
 | `npm install <pkg> -w @appt/api`                        | Add a package to one app                                                                        |
 
 ## Documentation

@@ -8,3 +8,6 @@ coverage/
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Archives, e.g. temporary copies of the code
+*.tgz
